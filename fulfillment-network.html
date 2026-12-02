@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon or Own Network · Martín Resnicoff</title>
+<meta name="description" content="Demo model with public data: cost per order of Amazon Multi-Channel Fulfillment vs an own network of 1 to 5 distribution centers, by units per order. Every assumption is visible and editable.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Martín Resnicoff">
+<meta property="og:title" content="Amazon or your own network? What it costs to deliver each order">
+<meta property="og:description" content="Demo model with public data and visible assumptions. The answer changes with the size and weight of the order.">
+<meta property="og:url" content="https://resnicoff.dev/fulfillment-network.html">
+<meta property="og:image" content="https://resnicoff.dev/fulfillment-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout concept: one decision page. Verdict first, then the controls that move it, the curve behind it, and the assumptions that carry it. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#13202b; --muted:#546372; --line:#d8e0e7;
+  --own:#0a7c76; --own-soft:#dff2f0; --amz:#b4560a; --amz-soft:#fbe9d8;
+  --good:#1b7a43; --warn:#8a5a00; --focus:#2a6df4; --chip:#eaeff3;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e161c; --surface:#151f27; --ink:#e7eef3; --muted:#9bacb9; --line:#27353f;
+    --own:#3fc7bd; --own-soft:#12332f; --amz:#f2a152; --amz-soft:#3a2713;
+    --good:#52c07f; --warn:#e0b04a; --focus:#7fa8ff; --chip:#1f2c36; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e161c; --surface:#151f27; --ink:#e7eef3; --muted:#9bacb9; --line:#27353f;
+  --own:#3fc7bd; --own-soft:#12332f; --amz:#f2a152; --amz-soft:#3a2713;
+  --good:#52c07f; --warn:#e0b04a; --focus:#7fa8ff; --chip:#1f2c36; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;letter-spacing:-0.01em}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1}
+h2{font-size:20px}
+h3{font-size:16px}
+p{margin:0}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{color:var(--muted);max-width:68ch}
+header{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.verdict{border-color:var(--own)}
+.verdict h2{font-size:clamp(20px,3.4vw,26px);line-height:1.2}
+.verdict .sub{color:var(--muted);max-width:72ch}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.num{border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.num b{font-family:var(--font-head);font-size:28px;font-variant-numeric:tabular-nums;line-height:1.1}
+.num span{font-size:13px;color:var(--muted)}
+.num.amz{background:var(--amz-soft)} .num.amz b{color:var(--amz)}
+.num.own{background:var(--own-soft)} .num.own b{color:var(--own)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.ctl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl .lab{font-size:13px;font-weight:600}
+.ctl .hint{font-size:12px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:14px;min-width:42px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="true"]{background:var(--own);border-color:var(--own);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{color:#06201e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{color:#06201e}}
+input[type=number]{font:inherit;font-size:14px;width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chartbox{min-width:0}
+svg.chart{display:block;width:100%;height:auto}
+svg.chart text{font-family:var(--font-body);font-size:12px;fill:var(--muted)}
+svg.chart .lbl-amz{fill:var(--amz);font-weight:600}
+svg.chart .lbl-own{fill:var(--own);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;white-space:normal;vertical-align:bottom}
+td.loc{white-space:normal;text-align:left;min-width:170px}
+tr.sel td{background:var(--own-soft)}
+tr.total td{font-weight:600;border-top:2px solid var(--ink)}
+.win{color:var(--good);font-weight:600} .lose{color:var(--amz);font-weight:600}
+.grp{display:flex;flex-direction:column;gap:10px}
+.grp h3{padding-top:6px}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 18px}
+.row{display:flex;flex-direction:column;gap:4px;min-width:0}
+.row label{font-size:13px;font-weight:600}
+.row .in{display:flex;align-items:center;gap:8px}
+.row .in span.u{font-size:12px;color:var(--muted);white-space:nowrap}
+.row .nt{font-size:12px;color:var(--muted)}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-right:6px;background:var(--chip);color:var(--muted)}
+.chip.src{background:var(--own-soft);color:var(--own)}
+.chip.as{background:var(--amz-soft);color:var(--amz)}
+a{color:var(--own)}
+ul.lim{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+details summary{cursor:pointer;font-weight:600}
+.note{font-size:13px;color:var(--muted);max-width:80ch}
+@media (max-width:520px){ .card{padding:14px} th,td{padding:7px 8px} }
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+html{color-scheme:light}
+body{margin:0}
+img{max-width:100%}
+.demo-note{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--muted);display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.demo-note a{font-weight:600;white-space:nowrap}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-note" id="demoNote"><span id="demoTxt"></span><a id="demoBack" href="index.html#fulfillment"></a></div>
+  <header>
+    <div class="eyebrow">Fulfillment model · demo with public data and stated assumptions</div>
+    <h1>Amazon or your own network?</h1>
+    <p class="lede">Cost per order delivered anywhere in the contiguous US, for a product imported from China that ships as a parcel (pick a product below). Compares Amazon Multi-Channel Fulfillment with your own stock spread over 1 to 5 distribution centers (DCs), by number of units per order.</p>
+  </header>
+
+  <section class="card verdict" aria-live="polite">
+    <h2 id="vHead"></h2>
+    <div class="pair">
+      <div class="num amz"><span>Amazon MCF, per order</span><b id="vAmz"></b><span id="vAmzSub"></span></div>
+      <div class="num own"><span id="vOwnLab">Own network, per order</span><b id="vOwn"></b><span id="vOwnSub"></span></div>
+    </div>
+    <p class="sub" id="vBreak"></p>
+    <p class="sub" id="vDisc"></p>
+  </section>
+
+  <section class="card">
+    <h2>What changes the answer</h2>
+    <div class="controls">
+      <div class="ctl"><div class="lab" id="lPr">Product</div><div class="seg" id="segPr" role="group" aria-labelledby="lPr"></div><div class="hint" id="prHint"></div></div>
+      <div class="ctl"><div class="lab" id="lU">Units per order</div><div class="seg" id="segU" role="group" aria-labelledby="lU"></div><div class="hint">Average items in a customer order</div></div>
+      <div class="ctl"><div class="lab" id="lN">Distribution centers (own network)</div><div class="seg" id="segN" role="group" aria-labelledby="lN"></div><div class="hint">Best locations are picked for you from 8 candidates</div></div>
+      <div class="ctl"><div class="lab" id="lP">Ports of entry</div><div class="seg" id="segP" role="group" aria-labelledby="lP"></div><div class="hint">Containers from China enter here</div></div>
+      <div class="ctl"><div class="lab" id="lS">Season</div><div class="seg" id="segS" role="group" aria-labelledby="lS"></div><div class="hint">Peak uses USPS holiday prices (Oct 4, 2026 to Jan 17, 2027) and the Amazon peak uplift</div></div>
+      <div class="ctl"><label class="lab" for="q">Orders per month</label><input id="q" type="number" min="100" step="1000" value="30000"><div class="hint">Volume moves the break-even and the fixed-cost test</div></div>
+    </div>
+  </section>
+
+  <section class="card chartbox">
+    <h2>Cost per order by units per order</h2>
+    <svg class="chart" id="chart" viewBox="0 0 560 330" role="img" aria-label="Line chart of cost per order against units per order for Amazon and own networks"></svg>
+    <div class="legend" id="legend"></div>
+    <p class="note">DC locations are re-optimized for the units per order you selected. Lines for other network sizes are shown lighter.</p>
+  </section>
+
+  <section class="card">
+    <h2>Network size compared</h2>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="note" id="tblNote"></p>
+  </section>
+
+  <section class="card">
+    <h2 id="bkHead">Where the cost comes from</h2>
+    <div class="scroll"><table id="bk"></table></div>
+    <p class="note" id="invNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Assumptions and sources</h2>
+    <p class="note">Every number below can be edited. <span class="chip src">Source</span> means a public figure with a link. Amazon's MCF fees, peak uplift and storage fees come from Amazon's official peak rate card (the regular-season MCF prices are that card minus the uplift, matching third-party pages). The 3PL figures come from third-party surveys and should be checked against a real quote. USPS prices and metro populations come from the primary or official publication. <span class="chip as">Assumption</span> means a placeholder to replace with a real quote or measurement.</p>
+    <div id="assump" class="grp"></div>
+    <details>
+      <summary>USPS Ground Advantage commercial prices used (selected season)</summary>
+      <p class="note" id="rateNote" style="margin-top:10px"></p>
+      <div class="scroll" style="margin-top:10px"><table id="rateW"></table></div>
+      <div class="scroll" style="margin-top:14px"><table id="rateC"></table></div>
+      <p class="note" style="margin-top:8px">For each parcel the model takes the cheaper of the weight-based and the cubic price. Zones are estimated from straight-line miles between the DC and the metro center.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>What this model leaves out</h2>
+    <ul class="lim">
+      <li>Demand is spread over the 50 largest US metro areas (2020 Census), so rural customers are not modeled and distances are understated.</li>
+      <li>USPS zones are groups of ZIP codes. The model estimates them from straight-line distance, so individual parcels can land one zone away.</li>
+      <li>Heavy products: the USPS cubic price is applied only to parcels of 20 lb or less and a longest side up to 22 inches, as USPS rules require (DMM 283, section 1.3.1). Cubic tiers above 0.5 cubic feet are not loaded. USPS prices for parcels above 6 lb are the regular July 2026 rows, interpolated between listed weights, in both seasons (the holiday table was read only up to 6 lb). Amazon's bulky and extra-large tiers (above 20 lb shipping weight, or larger than 18 × 14 × 8 inches) have official prices but are not loaded in the model. The kettlebell preset stays inside the large standard tier. When splitting an order into several parcels, each extra parcel pays packaging but not an extra pick.</li>
+      <li>Amazon's Preferred Pricing program offers eligible sellers up to 15% off MCF fees plus FBA credits, and MCF return fees apply; neither is modeled. Prime, marketplace traffic, returns and customer service are not compared. Amazon aged-inventory and utilization surcharges apply only after about 22 weeks of stock cover and are assumed to be zero.</li>
+      <li>Safety stock assumes independent weekly forecast errors over the whole lead time. Real errors over 10 weeks are larger and correlated, which raises stock in both options. The ocean lead time and container cycle are assumptions, not quotes.</li>
+      <li>Delivery speed is not equalized: MCF standard is 3 business days after processing, USPS Ground Advantage is 2 to 5 days depending on zone.</li>
+      <li>Own-network costs use published USPS commercial prices. Real shippers often negotiate other rates. Use the discount field to test them. 3PL peak surcharges are not modeled.</li>
+      <li>The share of orders shipped from a second DC and the share of multi-unit orders split in two are assumptions. A later version should derive them from a daily simulation of demand, forecast error and replenishment.</li>
+      <li>Fixed cost per extra DC, packaging cost, units per pallet and landed cost are assumptions, each marked in the list above.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- Data ---------- */
+// name, lat, lon, 2020 Census population in millions (Metropolitan Statistical Areas, top 50)
+var METROS=[
+['New York',40.71,-74.01,20.083],['Los Angeles',34.05,-118.24,13.205],['Chicago',41.88,-87.63,9.454],['Dallas–Fort Worth',32.78,-96.80,7.638],
+['Houston',29.76,-95.37,7.150],['Washington DC',38.91,-77.04,6.279],['Philadelphia',39.95,-75.17,6.245],['Miami',25.76,-80.19,6.138],
+['Atlanta',33.75,-84.39,6.107],['Boston',42.36,-71.06,4.945],['Phoenix',33.45,-112.07,4.851],['San Francisco',37.77,-122.42,4.754],
+['Riverside–San Bernardino',34.00,-117.40,4.602],['Detroit',42.33,-83.05,4.392],['Seattle',47.61,-122.33,4.019],['Minneapolis',44.98,-93.27,3.690],
+['San Diego',32.72,-117.16,3.299],['Tampa',27.95,-82.46,3.175],['Denver',39.74,-104.99,2.964],['Baltimore',39.29,-76.61,2.849],
+['St. Louis',38.63,-90.20,2.821],['Orlando',28.54,-81.38,2.673],['Charlotte',35.23,-80.84,2.660],['San Antonio',29.42,-98.49,2.558],
+['Portland',45.52,-122.68,2.513],['Pittsburgh',40.44,-79.99,2.457],['Sacramento',38.58,-121.49,2.399],['Austin',30.27,-97.74,2.283],
+['Las Vegas',36.17,-115.14,2.266],['Cincinnati',39.10,-84.51,2.250],['Kansas City',39.10,-94.58,2.192],['Cleveland',41.50,-81.69,2.186],
+['Columbus',39.96,-83.00,2.139],['Indianapolis',39.77,-86.16,2.090],['Nashville',36.16,-86.78,2.014],['San Jose',37.34,-121.89,2.000],
+['Virginia Beach',36.85,-75.98,1.780],['Providence',41.82,-71.41,1.677],['Jacksonville',30.33,-81.66,1.606],['Milwaukee',43.04,-87.91,1.575],
+['Oklahoma City',35.47,-97.52,1.426],['Raleigh',35.78,-78.64,1.414],['Louisville',38.25,-85.76,1.362],['Memphis',35.15,-90.05,1.345],
+['Richmond',37.54,-77.44,1.314],['Salt Lake City',40.76,-111.89,1.258],['Birmingham',33.52,-86.80,1.181],['Buffalo',42.89,-78.88,1.167],
+['Fresno',36.74,-119.79,1.165],['Hartford',41.76,-72.67,1.152]
+];
+var DCS=[
+['Los Angeles area (Inland Empire)',34.06,-117.60],['Denver',39.80,-104.80],['Dallas',32.78,-96.80],['Chicago',41.60,-88.00],
+['Memphis',35.15,-90.05],['Atlanta',33.75,-84.39],['Columbus, OH',39.96,-83.00],['New Jersey (Newark)',40.74,-74.17]
+];
+var PORT_LA=[33.75,-118.22], PORT_NY=[40.67,-74.15];
+var ZONE_LABEL=['1','2','3','4','5','6','7','8'];
+var ZONE_MAX=[50,150,300,600,1000,1400,1800,Infinity];
+/* USPS Ground Advantage commercial prices per piece, zones 1 to 8.
+   Source: USPS Notice 123. Non-peak: effective July 12, 2026. Peak: effective Oct 4, 2026 (holiday period to Jan 17, 2027, pending review). */
+var CUBE_TIERS=[0.10,0.20,0.30,0.40,0.50];
+var WEIGHT_ROWS=['up to 15.999 oz','1 lb','2 lb','3 lb','4 lb','5 lb','6 lb'];
+var RATES={
+ non:{
+  weight:[
+   [6.93,6.94,7.30,7.46,7.69,7.86,8.07,8.40],
+   [7.61,7.68,8.00,8.15,8.74,9.63,9.98,10.67],
+   [7.99,8.08,8.26,8.51,9.95,11.58,12.00,12.87],
+   [8.64,8.66,9.14,9.67,11.57,13.59,14.36,15.75],
+   [9.28,9.34,9.70,10.65,12.84,15.16,16.19,18.01],
+   [9.70,9.76,10.14,11.02,13.48,15.89,17.12,19.19],
+   [9.87,9.94,10.36,11.55,14.28,16.89,18.31,20.68]],
+  cube:[
+   [7.45,7.51,7.83,7.99,8.49,9.21,9.53,10.13],
+   [7.82,7.89,8.14,8.34,9.37,10.66,11.05,11.84],
+   [8.39,8.45,8.81,9.23,10.96,12.83,13.48,14.67],
+   [9.07,9.13,9.51,10.34,12.43,14.66,15.61,17.29],
+   [9.59,9.66,10.03,10.93,13.32,15.70,16.89,18.90]]},
+ peak:{
+  weight:[
+   [7.33,7.34,7.70,7.86,8.24,8.41,8.62,8.95],
+   [8.01,8.08,8.40,8.55,9.29,10.18,10.53,11.22],
+   [8.39,8.48,8.66,8.91,10.50,12.13,12.55,13.42],
+   [9.04,9.06,9.54,10.07,12.12,14.14,14.91,16.30],
+   [9.93,9.99,10.35,11.30,13.89,16.21,17.24,19.06],
+   [10.35,10.41,10.79,11.67,14.53,16.94,18.17,20.24],
+   [10.52,10.59,11.01,12.20,15.33,17.94,19.36,21.73]],
+  cube:[
+   [7.85,7.91,8.23,8.39,9.04,9.76,10.08,10.68],
+   [8.22,8.29,8.54,8.74,9.92,11.21,11.60,12.39],
+   [8.79,8.85,9.21,9.63,11.51,13.38,14.03,15.22],
+   [9.72,9.78,10.16,10.99,13.48,15.71,16.66,18.34],
+   [10.24,10.31,10.68,11.58,14.37,16.75,17.94,19.95]]}
+};
+/* Heavier weight rows (lb), zones 1 to 8, non-peak (July 12, 2026). USPS Notice 123, Ground Advantage Commercial Parcels. */
+var HEAVY=[
+ [10,[11.91,12.26,13.18,14.44,16.76,19.94,21.97,25.34]],
+ [15,[15.23,15.53,16.31,17.67,21.15,25.13,28.11,32.91]],
+ [20,[16.46,17.06,18.03,19.66,24.93,30.32,34.67,40.39]],
+ [25,[25.32,27.54,30.72,36.60,46.94,58.24,68.86,78.19]],
+ [30,[29.46,32.38,36.86,45.34,59.28,71.88,84.24,96.60]],
+ [35,[33.04,36.43,41.61,51.18,67.69,82.37,96.77,111.16]],
+ [40,[36.44,40.24,45.98,56.54,75.51,92.17,108.52,124.96]],
+ [50,[42.77,47.07,53.63,65.96,89.60,109.94,129.95,150.27]],
+ [60,[48.39,52.87,59.71,73.46,101.42,125.04,148.35,172.39]],
+ [70,[53.33,57.63,64.26,79.08,110.97,137.46,163.73,191.31]]
+];
+var WPM=4.33;
+var URL_USPS_NON='https://pe.usps.com/resources/PriceChange/July%202026%20Price%20Change%20-%20Notice123%20PDF%20-%207.10.26.pdf';
+var URL_USPS_PEAK='https://pe.usps.com/resources/PriceChange/Time-Limited%20OCT%202026%20Price%20Change%20-%20Notice123%20PDF%20-%20Final.pdf';
+
+var PARAMS=[
+ {g:'Amazon Multi-Channel Fulfillment (MCF)'},
+ {id:'mcf1',label:'MCF fee, order of 1 unit',v:7.51,unit:'$ per unit',k:'src',note:'Standard 3-day, small standard, over 4 to 8 oz. Official peak rate card (Oct 15, 2026 to Jan 14, 2027) shows $7.71; the regular price is $0.20 lower, which matches third-party pages. The regular card itself was not read.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'mcf2',label:'MCF fee, order of 2 units',v:5.09,unit:'$ per unit',k:'src',note:'Same table, same $0.20 regular vs peak difference.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'mcf3',label:'MCF fee, order of 3 units',v:4.19,unit:'$ per unit',k:'src',note:'Same table, same $0.20 regular vs peak difference.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'mcf4',label:'MCF fee, order of 4 or more units',v:3.72,unit:'$ per unit',k:'src',note:'Same table, same $0.20 regular vs peak difference.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'fuel',label:'Fuel and logistics surcharge on MCF',v:3.5,unit:'%',pct:1,k:'src',note:'Applies to MCF fees from May 2, 2026.',url:'https://www.easyship.com/blog/amazon-multi-channel-fulfillment'},
+ {id:'amzPeak',label:'Amazon peak uplift (peak season only)',v:0.20,unit:'$ per unit',k:'src',note:'Per unit, Oct 15 to Jan 14. Official card minus the regular price: $0.20 for 4–8 oz, $0.54 for the 3 to 20 lb row. The kettlebell preset uses $0.54.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'amzIn',label:'Freight to Amazon fulfillment centers',v:0.20,unit:'$ per unit',k:'as',note:'Placeholder, set close to the truckload cost per unit of the own network.'},
+ {id:'amzPlace',label:'Amazon inbound placement fee',v:0.23,unit:'$ per unit',k:'src',note:'Amazon charges this per unit when an inbound shipment is split across fewer than 4 locations (official fee policy). The $0.14 to $0.32 range for items of 8 oz or less is from a third-party page (midpoint used). Splitting stock to 4 locations avoids it but adds freight.',url:'https://supplychain.amazon.com/pricing/fees-policy'},
+ {id:'amzStor',label:'Amazon storage fee, January to September',v:0.78,unit:'$ per cubic foot per month',k:'src',note:'Small and large standard size, non-dangerous goods. Official card, Oct 15, 2026 to Jan 14, 2027.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {id:'amzStorPk',label:'Amazon storage fee, October to December',v:2.40,unit:'$ per cubic foot per month',k:'src',note:'Used when Season is set to Holiday peak. Official card.',url:'https://supplychain.amazon.com/docs/2026-peak-card'},
+ {g:'Own network: warehouse (3PL, pay as you go)'},
+ {id:'pickFirst',label:'Pick and pack, first item',v:3.20,unit:'$ per order',k:'src',note:'2025 survey average, one-item B2C order.',url:'https://www.extensiv.com/blog/3pl-pricing'},
+ {id:'pickAdd',label:'Pick and pack, each additional item',v:0.55,unit:'$ per item',k:'as',note:'Midpoint of the $0.25 to $0.85 range quoted by FreightWaves.',url:'https://www.freightwaves.com/checkpoint/3pl-costs/'},
+ {id:'pack',label:'Packaging materials',v:0.50,unit:'$ per order',k:'as',note:'Within the $0.25 to $1.50 range for standard boxes and mailers. Billed on top of pick and pack by many 3PLs. Uline list prices: poly mailer $0.19, small carton $0.41 to $0.46.',url:'https://www.freightwaves.com/checkpoint/3pl-costs/'},
+ {id:'storage',label:'Pallet storage',v:20.17,unit:'$ per pallet per month',k:'src',note:'2025 survey average.',url:'https://www.extensiv.com/blog/3pl-pricing'},
+ {id:'recv',label:'Receiving',v:10.52,unit:'$ per pallet',k:'src',note:'2025 survey average.',url:'https://www.extensiv.com/blog/3pl-pricing'},
+ {id:'fixed',label:'Fixed cost of each extra DC',v:500,unit:'$ per month',k:'as',note:'FreightWaves lists account management at $0 to $500 and a platform fee at $25 to $300 per month. The monthly minimum ($500 to $2,500) only applies if fees fall below it. One-time onboarding ($0 to $1,500) is not included.',url:'https://www.freightwaves.com/checkpoint/3pl-costs/'},
+ {g:'Parcel to the customer'},
+ {id:'disc',label:'Negotiated discount vs published USPS price',v:0,unit:'%',pct:1,k:'as',note:'0% means published USPS commercial prices. Raise it to test negotiated rates.'},
+ {id:'unitOz',label:'Product weight per unit',v:8,unit:'oz',k:'as',note:'Sets the weight tier.'},
+ {id:'packOz',label:'Packaging weight per order',v:1,unit:'oz',k:'as',note:'A 1-unit order weighs 9 oz, a 2-unit order 17 oz.'},
+ {id:'cube',label:'Package volume per unit',v:0.05,unit:'cubic feet',k:'as',note:'About 5.5 × 5.5 × 5.7 inches per item. Sets the cubic tier.'},
+ {g:'Freight from the port to the DCs'},
+ {id:'ftl',label:'Full truckload rate',v:2.45,unit:'$ per mile',k:'src',note:'Dry van contract rate, linehaul only, October 2026.',url:'https://www.dat.com/blog/dry-van-report-tight-capacity-keeps-spot-rates-climbing?post_id=27715'},
+ {id:'uplift',label:'Fuel and accessorials on truckload',v:20,unit:'%',pct:1,k:'as',note:'The DAT rate excludes fuel and surcharges.'},
+ {id:'roadf',label:'Road miles vs straight-line miles',v:1.2,unit:'ratio',k:'as',note:'Straight-line distance is multiplied by this.'},
+ {id:'ppt',label:'Pallets per truck',v:26,unit:'pallets',k:'as',note:'Common rule of thumb for a 53 ft trailer.'},
+ {id:'upp',label:'Units per pallet',v:1000,unit:'units',k:'as',note:'Depends on the product. 8 oz items: about 500 lb per pallet.'},
+ {id:'nyExtra',label:'Extra ocean cost via New York–New Jersey',v:0,unit:'$ per unit',k:'as',note:'Only used if both ports are selected. 0 means same ocean cost on both coasts.'},
+ {g:'Network behavior and inventory'},
+ {id:'oop',label:'Orders shipped from a second DC',v:6,unit:'%',pct:1,k:'as',note:'Stock out of position at the nearest DC.'},
+ {id:'split',label:'Multi-unit orders split in two parcels',v:4,unit:'%',pct:1,k:'as',note:'Applies to orders with 2 or more units.'},
+ {id:'landed',label:'Landed cost per unit',v:9,unit:'$ per unit',k:'as',note:'Product, freight and duty at the port.'},
+ {id:'carry',label:'Inventory carrying cost',v:20,unit:'% per year',pct:1,k:'as',note:'Capital and obsolescence.'},
+ {id:'z',label:'Safety factor (service level)',v:1.65,unit:'z value',k:'as',note:'1.65 is about 95%.'},
+ {id:'oceanLt',label:'Lead time from China order to stock available',v:6,unit:'weeks',k:'as',note:'Production, ocean transit, customs and trucking. Also the time the goods spend in transit, which is financed in both options.'},
+ {id:'cycle',label:'Time between container arrivals',v:4,unit:'weeks',k:'as',note:'One container per cycle. Sets the cycle stock (half a cycle of demand on average).'},
+ {id:'cv',label:'Weekly forecast error, national',v:20,unit:'% of demand',pct:1,k:'as',note:'Safety stock covers lead time plus cycle. Containers are allocated to DCs weeks ahead, so smaller regional volumes carry proportionally more error: more DCs need more stock.'},
+ {g:'Geography'},
+ {id:'popsrc',label:'Metro populations',v:50,unit:'metro areas',k:'src',note:'2020 Census, Metropolitan Statistical Areas, top 50. Fixed in the model; shown here for the source.',url:'https://www.citypopulation.de/en/usa/metro',ro:1},
+ {id:'zonesrc',label:'USPS zone distance bands',v:8,unit:'zones',k:'src',note:'Zone 1 up to 50 miles, 2 up to 150, 3 up to 300, 4 up to 600, 5 up to 1,000, 6 up to 1,400, 7 up to 1,800, 8 beyond. Fixed in the model.',url:'https://www.easypost.com/blog/2025-03-12-shipping-zones',ro:1}
+];
+var P={};
+
+/* ---------- Geometry ---------- */
+function hav(a,b,c,d){var R=3958.8,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t;
+  var h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)*Math.sin(dn/2);
+  return 2*R*Math.asin(Math.sqrt(h));}
+var totalPop=METROS.reduce(function(s,m){return s+m[3]},0);
+var W=METROS.map(function(m){return m[3]/totalPop});
+var D=METROS.map(function(m){return DCS.map(function(c){return hav(m[1],m[2],c[1],c[2])})});
+var DLA=DCS.map(function(c){return hav(PORT_LA[0],PORT_LA[1],c[1],c[2])});
+var DNY=DCS.map(function(c){return hav(PORT_NY[0],PORT_NY[1],c[1],c[2])});
+function zoneIdx(d){for(var i=0;i<ZONE_MAX.length;i++){if(d<=ZONE_MAX[i])return i}return 7}
+function weightRate(tb,wOz,z){
+  if(wOz<16)return tb.weight[0][z];
+  var lb=Math.ceil(wOz/16-1e-9);
+  if(lb>70)lb=70;
+  if(lb<=6)return tb.weight[lb][z];
+  var pts=[[6,tb.weight[6][z]]].concat(HEAVY.map(function(h){return [h[0],h[1][z]]}));
+  for(var i=1;i<pts.length;i++){
+    if(lb<=pts[i][0]){var a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(lb-a[0])/(b[0]-a[0]);}
+  }
+  return pts[pts.length-1][1];
+}
+function parcelSingle(d,u,disc){
+  var tb=RATES[P.peak?'peak':'non'],z=zoneIdx(d);
+  var wOz=u*P.unitOz+P.packOz;
+  var best=weightRate(tb,wOz,z),cu=u*P.cube;
+  if(cu<=0.5+1e-9&&wOz<=320){
+    var ti=0;while(ti<CUBE_TIERS.length-1&&cu>CUBE_TIERS[ti]+1e-9)ti++;
+    if(tb.cube[ti][z]<best)best=tb.cube[ti][z];
+  }
+  return best*(1-disc);
+}
+/* Cheapest way to ship u units: one parcel, or split in k parcels (each extra parcel also pays packaging). */
+function parcelBase(d,u,disc){
+  var best=1e12,k;
+  for(k=1;k<=u;k++){
+    var q=Math.floor(u/k),r=u%k;
+    var c=r*parcelSingle(d,q+1,disc)+(k-r)*parcelSingle(d,q,disc)+(k-1)*P.pack;
+    if(c<best)best=c;
+  }
+  return best;
+}
+
+/* ---------- Model ---------- */
+function mcfUnit(u){return u<=1?P.mcf1:u===2?P.mcf2:u===3?P.mcf3:P.mcf4}
+function pick(u){return P.pickFirst+(u-1)*P.pickAdd}
+function evalAmazon(u){
+  var mcf=u*(mcfUnit(u)+(P.peak?P.amzPeak:0))*(1+P.fuel);
+  var inbound=(P.amzIn+P.amzPlace)*u;
+  var dwk=P.q*u/WPM;
+  var units=P.z*Math.sqrt(P.oceanLt+P.cycle)*P.cv*dwk+0.5*P.cycle*dwk;
+  var pipe=P.oceanLt*dwk;
+  var inv=((units+pipe)*P.landed*P.carry/12)/P.q;
+  var stor=(units*P.cube*(P.peak?P.amzStorPk:P.amzStor))/P.q;
+  return {mcf:mcf,inbound:inbound,inv:inv,stor:stor,units:units,pipe:pipe,dwk:dwk,total:mcf+inbound+inv+stor};
+}
+function evalNet(S,u,disc){
+  var n=S.length,parcel=0,splitC=0,share=[],i,m,k;
+  for(i=0;i<n;i++)share.push(0);
+  var avgMiles=0,near600=0;
+  var p=n>1?P.oop:0,s=n>1?P.split:0;
+  for(m=0;m<METROS.length;m++){
+    var w=W[m],best=-1,b=1e12,sec=-1,b2=1e12;
+    for(k=0;k<n;k++){var d=D[m][S[k]];
+      if(d<b){b2=b;sec=best;b=d;best=k}else if(d<b2){b2=d;sec=k}}
+    share[best]+=w;avgMiles+=w*b;if(b<=600)near600+=w;
+    var r1=parcelBase(b,u,disc);
+    if(n>1){
+      var r2=parcelBase(b2,u,disc);
+      parcel+=w*((1-p)*r1+p*r2);
+      if(u>=2)splitC+=w*s*(parcelBase(b2,1,disc)+P.pickFirst+P.pack);
+    }else{parcel+=w*r1}
+  }
+  var inboundUnit=0;
+  for(k=0;k<n;k++){
+    var j=S[k],mi=DLA[j],ny=false;
+    if(P.ports==='both'&&DNY[j]<DLA[j]){mi=DNY[j];ny=true}
+    inboundUnit+=share[k]*(mi*P.roadf*P.ftl*(1+P.uplift)/(P.ppt*P.upp)+(ny?P.nyExtra:0));
+  }
+  var dwk=P.q*u/WPM,units=0;
+  for(k=0;k<n;k++){
+    var dk=dwk*share[k];
+    units+=P.z*Math.sqrt(P.oceanLt+P.cycle)*P.cv*Math.sqrt(dwk*dk)+0.5*P.cycle*dk;
+  }
+  var pipe=P.oceanLt*dwk;
+  var carry=((units+pipe)*P.landed*P.carry/12)/P.q;
+  var stor=(units/P.upp*P.storage)/P.q;
+  var pk=pick(u),inb=inboundUnit*u,rc=P.recv/P.upp*u,fx=P.fixed*(n-1)/P.q;
+  var total=pk+P.pack+parcel+splitC+inb+rc+carry+stor+fx;
+  return {pick:pk,pack:P.pack,parcel:parcel,split:splitC,inbound:inb,recv:rc,carry:carry,storage:stor,fixed:fx,total:total,
+          avgMiles:avgMiles,near600:near600,share:share,S:S,units:units,pipe:pipe,dwk:dwk};
+}
+function combos(n,pool){var out=[];(function rec(st,cur){
+  if(cur.length===n){out.push(cur.slice());return}
+  for(var i=st;i<pool;i++){cur.push(i);rec(i+1,cur);cur.pop()}})(0,[]);return out}
+var COMBO_CACHE={};
+function bestSet(n,u,disc){
+  if(!COMBO_CACHE[n])COMBO_CACHE[n]=combos(n,DCS.length);
+  var best=null,bv=1e12;
+  COMBO_CACHE[n].forEach(function(S){var t=evalNet(S,u,disc).total;if(t<bv){bv=t;best=S}});
+  return best;
+}
+function breakEven(S){
+  var prev=null;
+  for(var u=1;u<=10;u++){
+    var d=evalNet(S,u,P.disc).total-evalAmazon(u).total;
+    if(d<=0){
+      if(u===1)return 1;
+      return (u-1)+prev/(prev-d);
+    }
+    prev=d;
+  }
+  return null;
+}
+function neededDiscount(S,u){
+  var a=evalAmazon(u).total,t0=evalNet(S,u,0).total,t5=evalNet(S,u,0.5).total;
+  var B=(t0-t5)/0.5,A=t0-B;
+  if(B<=0)return null;
+  return 1-(a-A)/B;
+}
+
+/* ---------- UI ---------- */
+var state={u:1,N:3,ports:'LA',season:'non',prod:'light'};
+function $(id){return document.getElementById(id)}
+function money(x){return '$'+x.toFixed(2)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function readParams(){
+  PARAMS.forEach(function(p){
+    if(!p.id||p.ro)return;
+    var el=$('p_'+p.id),v=el?parseFloat(el.value):NaN;
+    if(isNaN(v))v=p.v;
+    P[p.id]=p.pct?v/100:v;
+  });
+  var q=parseFloat($('q').value);P.q=(isNaN(q)||q<1)?1:q;
+  ['ppt','upp','roadf'].forEach(function(k){if(P[k]<=0)P[k]=1e-6});
+  P.ports=state.ports;P.peak=state.season==='peak';
+}
+function buildAssumptions(){
+  var html='',open=false;
+  PARAMS.forEach(function(p){
+    if(p.g){if(open)html+='</div></div>';html+='<div class="grp"><h3>'+esc(p.g)+'</h3><div class="rows">';open=true;return}
+    var chip=p.k==='src'?'<span class="chip src">Source</span>':'<span class="chip as">Assumption</span>';
+    var link=p.url?' <a href="'+p.url+'" target="_blank" rel="noopener">link</a>':'';
+    var inp=p.ro?'<input id="p_'+p.id+'" type="number" value="'+p.v+'" disabled>':'<input id="p_'+p.id+'" type="number" step="any" value="'+p.v+'">';
+    html+='<div class="row"><label for="p_'+p.id+'">'+esc(p.label)+'</label><div class="in">'+inp+'<span class="u">'+esc(p.unit)+'</span></div><div class="nt">'+chip+esc(p.note)+link+'</div></div>';
+  });
+  if(open)html+='</div></div>';
+  $('assump').innerHTML=html;
+}
+function buildRateTables(){
+  var tb=RATES[state.season==='peak'?'peak':'non'];
+  var zh=ZONE_LABEL.map(function(z){return '<th>Zone '+z+'</th>'}).join('');
+  var w='<tr><th>Weight not over</th>'+zh+'</tr>';
+  WEIGHT_ROWS.forEach(function(l,i){w+='<tr><td>'+l+'</td>'+tb.weight[i].map(function(r){return '<td>'+r.toFixed(2)+'</td>'}).join('')+'</tr>'});
+  $('rateW').innerHTML=w;
+  var c='<tr><th>Cubic feet up to</th>'+zh+'</tr>';
+  CUBE_TIERS.forEach(function(t,i){c+='<tr><td>'+t.toFixed(2)+'</td>'+tb.cube[i].map(function(r){return '<td>'+r.toFixed(2)+'</td>'}).join('')+'</tr>'});
+  $('rateC').innerHTML=c;
+  $('rateNote').innerHTML=state.season==='peak'
+    ?'Holiday prices, effective Oct 4, 2026 (time-limited, to Jan 17, 2027, pending regulator review). <a href="'+URL_USPS_PEAK+'" target="_blank" rel="noopener">USPS Notice 123</a> and the <a href="https://about.usps.com/newsroom/national-releases/2026/0825-usps-announces-temporary-price-change-for-2026-holiday-shipping-season.htm" target="_blank" rel="noopener">USPS announcement</a>. Dollars per parcel.'
+    :'Regular prices, effective July 12, 2026. <a href="'+URL_USPS_NON+'" target="_blank" rel="noopener">USPS Notice 123</a>. Dollars per parcel.';
+}
+var PRESETS={
+ light:{name:'Light item, 8 oz',hint:'Small imported item, ships as a light parcel',v:{amzPeak:0.20,unitOz:8,packOz:1,cube:0.05,upp:1000,landed:9,pack:0.50,amzIn:0.20,mcf1:7.51,mcf2:5.09,mcf3:4.19,mcf4:3.72}},
+ kb:{name:'Kettlebell, 15 lb',hint:'Cast iron, 15 lb, boxed about 0.4 cubic feet. Amazon fee from the official 3+ to 20 lb row (base plus $0.70 per lb above 3 lb, applied to 17 lb; the rounding rule was not stated). Landed cost includes a 24.6% China duty from one source.',v:{amzPeak:0.54,unitOz:240,packOz:24,cube:0.40,upp:100,landed:22,pack:1.20,amzIn:1.80,mcf1:21.55,mcf2:17.23,mcf3:15.61,mcf4:14.77}}
+};
+function applyPreset(k){
+  var v=PRESETS[k].v;
+  Object.keys(v).forEach(function(id){var el=$('p_'+id);if(el)el.value=v[id]});
+}
+function seg(id,items,key){
+  var el=$(id);el.innerHTML='';
+  items.forEach(function(it){
+    var v=it[0],label=it[1];
+    var b=document.createElement('button');b.type='button';b.textContent=label;
+    b.setAttribute('aria-pressed',String(state[key]===v));
+    b.addEventListener('click',function(){state[key]=v;if(key==='prod')applyPreset(v);render()});
+    el.appendChild(b);
+  });
+}
+function fmtBE(x){return x===null?'above 10':x<=1?'already at 1':'≈ '+x.toFixed(1)}
+function render(){
+  readParams();
+  var u=state.u,N=state.N,disc=P.disc;
+  seg('segPr',[['light',PRESETS.light.name],['kb',PRESETS.kb.name]],'prod');
+  $('prHint').textContent=PRESETS[state.prod].hint;
+  seg('segU',[1,2,3,4,5,6].map(function(v){return [v,String(v)]}),'u');
+  seg('segN',[1,2,3,4,5].map(function(v){return [v,String(v)]}),'N');
+  seg('segP',[['LA','Los Angeles only'],['both','Los Angeles + New York–NJ']],'ports');
+  seg('segS',[['non','Regular'],['peak','Holiday peak']],'season');
+  buildRateTables();
+
+  var sets={},nets={},i;
+  for(i=1;i<=5;i++){sets[i]=bestSet(i,u,disc);nets[i]=evalNet(sets[i],u,disc)}
+  var amz=evalAmazon(u),own=nets[N];
+  var diff=own.total-amz.total;
+
+  var uw=u===1?'1 unit':u+' units';
+  $('vHead').textContent=diff>0
+    ?'At '+uw+' per order, Amazon is '+money(diff)+' cheaper than a '+N+'-DC network.'
+    :'At '+uw+' per order, a '+N+'-DC network is '+money(-diff)+' cheaper than Amazon.';
+  $('vAmz').textContent=money(amz.total);
+  $('vAmzSub').textContent='MCF fee '+money(amz.mcf)+', freight, storage and inventory '+money(amz.inbound+amz.stor+amz.inv);
+  $('vOwnLab').textContent='Own network, '+N+' DC'+(N>1?'s':'')+', per order';
+  $('vOwn').textContent=money(own.total);
+  $('vOwnSub').textContent='Pick and pack '+money(own.pick+own.pack)+', parcel '+money(own.parcel+own.split)+', other '+money(own.total-own.pick-own.pack-own.parcel-own.split);
+  var be=breakEven(sets[N]),be1=breakEven(sets[1]);
+  $('vBreak').textContent='With '+N+' DC'+(N>1?'s':'')+', the own network is cheaper from '+fmtBE(be)+' units per order'+(N>1?'. With a single DC: '+fmtBE(be1)+'.':'.');
+  var nd=neededDiscount(sets[N],u);
+  if(diff>0&&nd!==null){
+    $('vDisc').textContent=nd>=1?'At this order size no parcel discount closes the gap.':'To match Amazon at '+uw+', parcel prices would need to be about '+Math.round(nd*100)+'% below the published USPS commercial price.';
+  }else{$('vDisc').textContent=diff>0?'':'Based on published USPS commercial prices'+(disc>0?' less your '+Math.round(disc*100)+'% discount':'')+'.'}
+
+  drawChart(sets,N,u);
+
+  var rows='<tr><th>DCs</th><th>Best locations</th><th>Avg miles to customer</th><th>Orders within 600 mi</th><th>Cost per order</th><th>vs Amazon</th><th>Break-even units</th><th>Orders per month to cover fixed cost</th></tr>';
+  for(i=1;i<=5;i++){
+    var e=nets[i],dv=e.total-amz.total;
+    var save=amz.total-(e.total-e.fixed);
+    var ord=i===1?'—':(save>0?Math.ceil(P.fixed*(i-1)/save).toLocaleString('en-US'):'never');
+    rows+='<tr class="'+(i===N?'sel':'')+'"><td>'+i+'</td><td class="loc">'+sets[i].map(function(j){return esc(DCS[j][0])}).join(', ')+'</td><td>'+Math.round(e.avgMiles)+'</td><td>'+Math.round(e.near600*100)+'%</td><td>'+money(e.total)+'</td><td class="'+(dv>0?'lose':'win')+'">'+(dv>0?'+':'−')+money(Math.abs(dv))+'</td><td>'+fmtBE(breakEven(sets[i]))+'</td><td>'+ord+'</td></tr>';
+  }
+  $('tbl').innerHTML=rows;
+  $('tblNote').textContent='Break-even is the number of units per order at which the network costs the same as Amazon. A positive "vs Amazon" means Amazon is cheaper at '+uw+' per order. Orders per month shows the volume at which the saving per order covers the fixed cost of the extra DCs.';
+
+  $('bkHead').textContent='Where the cost comes from: '+N+' DC'+(N>1?'s':'')+' vs Amazon, '+uw+' per order';
+  function r(l,a,b,cls){return '<tr class="'+(cls||'')+'"><td>'+l+'</td><td>'+(a===null?'—':money(a))+'</td><td>'+(b===null?'—':money(b))+'</td></tr>'}
+  var bk='<tr><th>Per order</th><th>Own network</th><th>Amazon MCF</th></tr>';
+  bk+=r('Pick and pack / MCF fee incl. surcharge',own.pick,amz.mcf);
+  bk+=r('Packaging materials (included in the MCF fee)',own.pack,null);
+  bk+=r('Parcel to customer (USPS commercial'+(disc>0?', less discount':'')+')',own.parcel,null);
+  bk+=r('Second-DC shipments and split parcels',own.split,null);
+  bk+=r('Freight from port, receiving / freight and placement fee to Amazon',own.inbound+own.recv,amz.inbound);
+  bk+=r('Storage',own.storage,amz.stor);
+  bk+=r('Inventory carrying cost',own.carry,amz.inv);
+  bk+=r('Fixed cost of extra DCs',own.fixed,null);
+  bk+=r('Total',own.total,amz.total,'total');
+  $('bk').innerHTML=bk;
+  function wk(x,d){return (x/d).toFixed(1)}
+  $('invNote').textContent='Inventory behind these numbers (monthly demand '+Math.round(P.q*u)+' units). Own network, '+N+' DC'+(N>1?'s':'')+': '+Math.round(own.units).toLocaleString('en-US')+' units on hand, '+wk(own.units,own.dwk)+' weeks of demand, plus '+wk(own.pipe,own.dwk)+' weeks in transit; turns per year on hand '+(52/(own.units/own.dwk)).toFixed(1)+'. Amazon: '+Math.round(amz.units).toLocaleString('en-US')+' units, '+wk(amz.units,amz.dwk)+' weeks, turns '+(52/(amz.units/amz.dwk)).toFixed(1)+'. Amazon aged-inventory and utilization surcharges start after about 22 weeks of cover, so they are not applied.';
+  window.__last={sets:sets,nets:nets,amz:amz,P:P,state:state};
+}
+function drawChart(sets,N,u){
+  var W0=560,H0=330,ml=46,mr=64,mt=14,mb=42;
+  var us=[1,2,3,4,5,6],series={amz:[]},i;
+  us.forEach(function(x){series.amz.push(evalAmazon(x).total)});
+  for(i=1;i<=5;i++){series[i]=us.map(function(x){return evalNet(sets[i],x,P.disc).total})}
+  var mx=0;Object.keys(series).forEach(function(k){series[k].forEach(function(v){if(v>mx)mx=v})});
+  var step=mx>20?5:2,ymax=Math.ceil(mx/step)*step;
+  function X(x){return ml+(x-0.5)/6*(W0-ml-mr)}
+  function Y(v){return mt+(1-v/ymax)*(H0-mt-mb)}
+  var s='';
+  for(var g=0;g<=ymax;g+=step){
+    s+='<line x1="'+ml+'" x2="'+(W0-mr)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)" stroke-width="1"/>';
+    s+='<text x="'+(ml-8)+'" y="'+(Y(g)+4)+'" text-anchor="end">$'+g+'</text>';
+  }
+  us.forEach(function(x){s+='<text x="'+X(x)+'" y="'+(H0-mb+18)+'" text-anchor="middle">'+x+'</text>'});
+  s+='<text x="'+((ml+W0-mr)/2)+'" y="'+(H0-6)+'" text-anchor="middle">Units per order</text>';
+  s+='<text x="12" y="'+((mt+H0-mb)/2)+'" text-anchor="middle" transform="rotate(-90 12 '+((mt+H0-mb)/2)+')">Cost per order</text>';
+  s+='<line x1="'+X(u)+'" x2="'+X(u)+'" y1="'+mt+'" y2="'+(H0-mb)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4"/>';
+  function path(arr){return arr.map(function(v,j){return (j?'L':'M')+X(us[j]).toFixed(1)+' '+Y(v).toFixed(1)}).join(' ')}
+  for(i=1;i<=5;i++){
+    if(i===N)continue;
+    s+='<path d="'+path(series[i])+'" fill="none" stroke="var(--own)" stroke-opacity="0.35" stroke-width="1.5"/>';
+  }
+  s+='<path d="'+path(series.amz)+'" fill="none" stroke="var(--amz)" stroke-width="3" stroke-linejoin="round"/>';
+  s+='<path d="'+path(series[N])+'" fill="none" stroke="var(--own)" stroke-width="3" stroke-linejoin="round"/>';
+  var ui=u-1;
+  s+='<circle cx="'+X(u)+'" cy="'+Y(series.amz[ui])+'" r="5" fill="var(--amz)"/>';
+  s+='<circle cx="'+X(u)+'" cy="'+Y(series[N][ui])+'" r="5" fill="var(--own)"/>';
+  var ya=Y(series.amz[5]),yo=Y(series[N][5]);
+  if(Math.abs(ya-yo)<14){if(ya<yo){ya-=7;yo+=7}else{ya+=7;yo-=7}}
+  s+='<text class="lbl-amz" x="'+(X(6)+8)+'" y="'+(ya+4)+'">Amazon</text>';
+  s+='<text class="lbl-own" x="'+(X(6)+8)+'" y="'+(yo+4)+'">'+N+' DC'+(N>1?'s':'')+'</text>';
+  $('chart').innerHTML=s;
+  $('chart').setAttribute('aria-label','Cost per order by units per order. At '+u+' unit'+(u>1?'s':'')+', Amazon is '+money(series.amz[ui])+' and a '+N+'-DC network is '+money(series[N][ui])+'.');
+  $('legend').innerHTML='<span><i style="border-color:var(--amz)"></i>Amazon MCF</span><span><i style="border-color:var(--own)"></i>Selected network ('+N+' DC'+(N>1?'s':'')+')</span><span><i style="border-color:var(--own);opacity:.4"></i>Other network sizes</span>';
+}
+
+buildAssumptions();
+document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='INPUT')render()});
+render();
+window.__m={evalNet:evalNet,evalAmazon:evalAmazon,bestSet:bestSet,breakEven:breakEven,neededDiscount:neededDiscount,parcelBase:parcelBase,P:P,DCS:DCS,METROS:METROS,state:state,render:render,D:D,W:W};
+})();
+</script>
+
+<script>
+(function(){
+  var T={
+    es:["Demo con datos públicos. Cada número tiene su fuente o está marcado como supuesto. La herramienta está en inglés.","← Volver al portfolio"],
+    en:["Demo with public data. Every number has a source or is marked as an assumption. The tool is in English.","← Back to portfolio"],
+    fr:["Démo avec des données publiques. Chaque chiffre a sa source ou est marqué comme hypothèse. L'outil est en anglais.","← Retour au portfolio"]
+  };
+  var l="en";
+  try{
+    var q=new URLSearchParams(location.search).get("lang"), sv=localStorage.getItem("lang"), nl=(navigator.language||"").slice(0,2);
+    if(q&&T[q]) l=q; else if(sv&&T[sv]) l=sv; else if(T[nl]) l=nl;
+  }catch(e){}
+  var n=document.getElementById("demoNote"); n.lang=l;
+  document.getElementById("demoTxt").textContent=T[l][0];
+  document.getElementById("demoBack").textContent=T[l][1];
+})();
+</script>
+</body>
+</html>
