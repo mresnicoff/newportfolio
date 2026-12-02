@@ -217,7 +217,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
         </header>
         <div class="tabs" role="tablist" aria-label="Funciones del simulador">
           <button class="tab" role="tab" id="tab-diseno" data-tab="diseno" aria-selected="true" data-i="f1.t">Diseño del depósito</button>
-          <button class="tab" role="tab" id="tab-twin" data-tab="twin" aria-selected="false">Gemelo Digital</button>
+          <button class="tab" role="tab" id="tab-twin" data-tab="twin" aria-selected="false" data-i="tw.t">Gemelo Digital</button>
           <button class="tab" role="tab" id="tab-slotting" data-tab="slotting" aria-selected="false">Slotting Master</button>
           <button class="tab" role="tab" id="tab-picking" data-tab="picking" aria-selected="false" data-i="pk.tab">Picking consolidado con sorting</button>
           <button class="tab" role="tab" id="tab-mapa" data-tab="mapa" aria-selected="false" data-i="mp.tab">Mapa de color</button>
@@ -236,7 +236,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
         <div class="case sim-panel" data-panel="twin" role="tabpanel" aria-labelledby="tab-twin" hidden>
           <div class="vis"><canvas id="v-twin" role="img" aria-label="Plano de depósito con posiciones y operarios en movimiento"></canvas><video id="vid-twin" muted loop playsinline preload="metadata" hidden></video><span class="note" data-i="note">Vista ilustrativa</span></div>
           <div>
-            <h3>Gemelo Digital</h3>
+            <h3 data-i="tw.t">Gemelo Digital</h3>
             <p class="tag" data-i="f2.tag">Probá un día completo antes de vivirlo</p>
             <p class="d" data-i="f2.d">Se cargan artículos, stock, tiempos y reglas, y el simulador recorre una jornada: camiones en los docks, preparadores armando pedidos, reposición y faltantes. Calcula la dotación necesaria y reproduce el día en 3D, con un resumen de productividad, tiempos muertos y camiones atrasados.</p>
             <div class="links"><button class="btn" type="button" data-full="twin" data-i="vid.full" hidden>Ver el video completo</button></div>
@@ -431,6 +431,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "hero.h1":"Systems that organize warehouses and sell on their own.",
     "hero.sub":"I'm Martín Resnicoff, a consultant in logistics simulation and innovation. An industrial engineer and full stack developer, I design, simulate and build systems to test an operation before putting it into action, from a 3D warehouse simulator to WhatsApp appointment booking and sales bots.",
     "hero.c1":"See projects","hero.c2":"Let's talk",
+    "tw.t":"Digital Twin",
+    "page.title":"Martín Resnicoff · Logistics simulation and innovation",
     "hero.cap":"Illustrative 3D warehouse. Move the cursor over the slots.",
     "log.h":"Logistics systems","log.p":"For operations that need to see, organize and test their warehouse before moving a single box.",
     "com.h":"Commercial systems","com.p":"For businesses that serve and sell every day and want to do it with fewer calls and fewer spreadsheets.",
@@ -497,6 +499,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "hero.h1":"Des systèmes qui organisent les entrepôts et vendent tout seuls.",
     "hero.sub":"Je suis Martín Resnicoff, consultant en simulation et innovation logistique. Ingénieur industriel et développeur full stack, je conçois, simule et construis des systèmes pour tester une opération avant de la lancer, d'un simulateur d'entrepôt 3D à la prise de rendez-vous par WhatsApp et aux bots de vente.",
     "hero.c1":"Voir les projets","hero.c2":"Parlons-en",
+    "tw.t":"Jumeau numérique",
+    "page.title":"Martín Resnicoff · Simulation et innovation logistique",
     "hero.cap":"Entrepôt 3D illustratif. Passez le curseur sur les emplacements.",
     "log.h":"Systèmes logistiques","log.p":"Pour les opérations qui ont besoin de voir, d'organiser et de tester leur entrepôt avant de déplacer la moindre caisse.",
     "com.h":"Systèmes commerciaux","com.p":"Pour les entreprises qui servent et vendent chaque jour et veulent le faire avec moins d'appels et moins de tableurs.",
@@ -574,6 +578,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
       if(el.dataset.esAlt === undefined) el.dataset.esAlt = el.getAttribute("alt");
       var d = DICT[l]; el.setAttribute("alt", (d && d[el.dataset.iAlt]) ? d[el.dataset.iAlt] : el.dataset.esAlt);
     });
+    var pt = DICT[l] && DICT[l]["page.title"];
+    document.title = pt ? pt : "Martín Resnicoff · Simulación e innovación logística";
     document.querySelectorAll("#lang [data-l]").forEach(function(s){ s.classList.toggle("on", s.dataset.l===l); });
     try{ localStorage.setItem("lang", l); }catch(e){}
     renderResults(); renderDemos(); renderContact(); redrawAll();
