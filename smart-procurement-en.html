@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Procurement · Purchasing self-assessment</title>
+<meta name="description" content="Answer 7 questions about your purchasing and see where your process stands: putting out fires or running on a plan. Free, 3 minutes, and we do not store your data.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Martín Resnicoff">
+<meta property="og:title" content="Smart Procurement · Does your company buy with a plan or by putting out fires?">
+<meta property="og:description" content="A 7-question purchasing self-assessment. Free, 3 minutes, and we do not store your data.">
+<meta property="og:url" content="https://resnicoff.dev/smart-procurement-en.html">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: página de venta de un servicio B2B. Una columna ancha, escenas ilustradas como protagonista,
+   tipografía grotesca con carácter, un solo acento verde (calma) y un naranja solo para el fuego. */
+:root {
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #11202E;
+  --muted: #566574;
+  --line: #D5DCE3;
+  --accent: #0B7A63;
+  --accent-ink: #FFFFFF;
+  --hot: #C2410C;
+  --amber: #A16207;
+  --good-bg: #DDF3EC;
+  --warn-bg: #FBEFCB;
+  --bad-bg: #FADFD3;
+  --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E161E; --surface: #16212C; --ink: #E8EEF3; --muted: #9AA8B5; --line: #2A3947;
+    --accent: #3DC9A6; --accent-ink: #072A22; --hot: #FB923C; --amber: #FACC15;
+    --good-bg: #123A31; --warn-bg: #3A3213; --bad-bg: #3F2216;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E161E; --surface: #16212C; --ink: #E8EEF3; --muted: #9AA8B5; --line: #2A3947;
+  --accent: #3DC9A6; --accent-ink: #072A22; --hot: #FB923C; --amber: #FACC15;
+  --good-bg: #123A31; --warn-bg: #3A3213; --bad-bg: #3F2216;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.3rem, 6vw, 4rem); font-weight: 700; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 700; }
+h3 { font-size: 1.25rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+header.top { padding: 22px 0 0; }
+header.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.langsw { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.langsw:hover { color: var(--ink); }
+.brand { color: var(--ink); text-decoration: none; display: inline-block; font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.01em; }
+.brand span { color: var(--accent); }
+
+.hero { padding: 56px 0 40px; display: grid; gap: 22px; max-width: 800px; }
+.hero .lead { font-size: 1.25rem; color: var(--muted); max-width: 40ch; }
+.hero .for { font-size: 0.95rem; color: var(--muted); }
+.btn { display: inline-block; background: var(--accent); color: var(--accent-ink); font-family: var(--body); font-weight: 600; font-size: 1rem;
+  padding: 14px 22px; border-radius: 10px; border: 0; text-decoration: none; cursor: pointer; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+section { padding: 56px 0; }
+.eyebrow { font-size: 0.85rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+
+/* Scenes */
+.scenes-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 22px; }
+.tabs { display: inline-flex; border: 1.5px solid var(--line); border-radius: 12px; padding: 4px; background: var(--surface); gap: 4px; }
+.tab { font: 600 0.95rem var(--body); color: var(--muted); background: transparent; border: 0; padding: 10px 18px; border-radius: 9px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.scene-panel { background: #EAEEF2; border-radius: 16px; padding: 16px; overflow-x: auto; border: 1px solid var(--line); }
+.scene-panel svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.sv text { font-family: var(--body); }
+.sv .th { font-size: 14px; font-weight: 600; }
+.sv .ts { font-size: 12px; font-weight: 500; }
+.sv .q { font-size: 28px; font-weight: 700; }
+.legend { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.legend li { display: flex; gap: 12px; align-items: flex-start; font-size: 1rem; }
+.legend .n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 0.9rem; display: grid; place-items: center; }
+[hidden] { display: none !important; }
+
+/* Pasos */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px; display: grid; gap: 10px; align-content: start; }
+.step .num { font-family: var(--display); font-size: 2.4rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.step p { color: var(--muted); font-size: 0.97rem; }
+.step .gives { font-size: 0.9rem; color: var(--ink); border-top: 1px solid var(--line); padding-top: 10px; }
+.role { margin-top: 22px; padding: 18px 20px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 12px 12px 0; }
+
+
+/* Fases detalladas */
+.phases { display: grid; gap: 22px; margin-top: 30px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: grid; gap: 22px; }
+.phase-head { display: flex; gap: 16px; align-items: center; }
+.phase-head .num { font-family: var(--display); font-size: 3rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.phase-head .sub { color: var(--muted); font-size: 0.95rem; }
+.phase-grid { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 24px; }
+.phase-grid h4 { margin: 0 0 8px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.phase-grid p { font-size: 0.97rem; }
+.why { background: var(--good-bg); border-radius: 12px; padding: 14px 16px; }
+.why h4 { color: var(--accent); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; }
+.checks li { display: flex; gap: 10px; align-items: flex-start; }
+.checks li::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+.extra { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 14px; }
+.extra h4 { margin: 0; font-size: 1rem; font-family: var(--display); }
+.mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mini { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 0.93rem; display: grid; gap: 4px; }
+.mini strong { font-weight: 600; }
+.mini span { color: var(--muted); }
+.routes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.route { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); background: var(--bg); font-size: 0.93rem; display: grid; gap: 4px; }
+.route .tag { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+.gantt { display: grid; gap: 8px; }
+.g-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; font-size: 0.85rem; }
+.g-track { position: relative; height: 26px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.g-pre { position: absolute; top: 0; bottom: 0; left: 0; background: repeating-linear-gradient(45deg, var(--warn-bg), var(--warn-bg) 6px, var(--surface) 6px, var(--surface) 12px); }
+.g-on { position: absolute; top: 0; bottom: 0; right: 0; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; padding-left: 10px; white-space: nowrap; }
+.g-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.8rem; color: var(--muted); }
+.g-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; }
+@media (max-width: 860px) { .phase-grid { grid-template-columns: 1fr; } .mini-grid, .routes { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .g-row { grid-template-columns: 1fr; gap: 4px; } .phase { padding: 20px; } }
+
+
+.wiz-title h2 { font-size: 1.6rem; }
+.wiz-title p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+/* Ejemplo de cálculo */
+.ex { margin-top: 34px; display: grid; gap: 22px; }
+.ex h3 { font-size: 1.35rem; }
+.ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; align-content: start; }
+.ex-card h4 { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--bg); }
+.hl { background: var(--good-bg); border-radius: 10px; padding: 12px 14px; font-size: 0.95rem; }
+.assume { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.assume b { font-variant-numeric: tabular-nums; }
+.calc { width: 100%; border-collapse: collapse; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+.calc th, .calc td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; }
+.calc th:first-child, .calc td:first-child { text-align: left; }
+.calc tr.best td { background: var(--good-bg); font-weight: 600; }
+.calc td.neg { color: var(--hot); }
+.scale { position: relative; height: 38px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+.scale .firm { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); color: var(--accent-ink); font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; padding-left: 10px; }
+.scale .var { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, var(--good-bg), var(--good-bg) 6px, var(--surface) 6px, var(--surface) 12px); color: var(--ink); font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; padding-left: 10px; white-space: nowrap; }
+.axis { position: relative; height: 22px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.axis span { position: absolute; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+@media (max-width: 860px) { .ex-grid { grid-template-columns: 1fr; } }
+
+/* Modelo */
+.model { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; margin-top: 28px; }
+.bars { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 16px; }
+.bar-row { display: grid; gap: 6px; }
+.bar-label { font-size: 0.9rem; font-weight: 600; }
+.bar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.bar .firm { background: var(--accent); }
+.bar .var { background: repeating-linear-gradient(45deg, var(--good-bg), var(--good-bg) 6px, var(--surface) 6px, var(--surface) 12px); }
+.bar-note { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+
+/* Autodiagnóstico */
+#diagnostico { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.diag-intro { max-width: 62ch; color: var(--muted); margin-top: 12px; }
+.kpis { display: grid; gap: 14px; margin-top: 30px; }
+.kpi { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--bg); display: grid; gap: 12px; }
+.kpi-head { display: flex; gap: 12px; align-items: baseline; }
+.kpi-head .idx { font-family: var(--display); font-weight: 700; color: var(--accent); font-size: 1.3rem; }
+.kpi-q { font-weight: 500; }
+.kpi-how { font-size: 0.88rem; color: var(--muted); }
+.choice { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice label { cursor: pointer; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice span { display: inline-block; padding: 9px 16px; border: 1.5px solid var(--line); border-radius: 999px; font-weight: 500; font-size: 0.95rem; background: var(--surface); }
+.choice input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.field { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.field input { font: 500 1.05rem var(--body); width: 150px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+.field input[aria-invalid="true"] { border-color: var(--hot); }
+.err { color: var(--hot); font-weight: 500; margin-top: 14px; min-height: 1.5em; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
+
+/* Resultado */
+.result { margin-top: 36px; display: grid; gap: 26px; }
+.level-card { border-radius: 16px; padding: 26px; background: var(--ink); color: var(--bg); display: grid; gap: 14px; }
+.level-card .score { font-size: 0.9rem; opacity: 0.8; }
+.level-card h3 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.ladder div { font-size: 0.78rem; padding: 8px 6px; text-align: center; border-radius: 8px; background: rgba(255,255,255,0.12); font-weight: 500; }
+.ladder div.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.pill { display: inline-flex; gap: 8px; align-items: center; padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+.pill i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.pill.g { background: var(--good-bg); } .pill.g i { background: var(--accent); }
+.pill.a { background: var(--warn-bg); } .pill.a i { background: var(--amber); }
+.pill.r { background: var(--bad-bg); } .pill.r i { background: var(--hot); }
+.contact { border: 1.5px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 14px; background: var(--bg); }
+.contact textarea { width: 100%; min-height: 150px; font: 400 0.9rem/1.5 var(--body); padding: 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; }
+.fine { font-size: 0.85rem; color: var(--muted); }
+
+footer { padding: 36px 0 56px; color: var(--muted); font-size: 0.9rem; }
+
+@media (max-width: 860px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .model { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .steps, .legend { grid-template-columns: 1fr; }
+  section { padding: 44px 0; }
+  .ladder { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Conversión */
+.hero2 { display: grid; grid-template-columns: 1.02fr 1fr; gap: 44px; align-items: start; padding: 44px 0 60px; }
+.badge { display: inline-block; font-size: 0.82rem; font-weight: 600; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; padding: 5px 12px; margin-bottom: 18px; }
+.hero2 h1 { font-size: clamp(2.2rem, 5.2vw, 3.6rem); }
+.hero2 .lead { font-size: 1.2rem; color: var(--muted); margin-top: 18px; max-width: 36ch; }
+.trust { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; font-size: 0.93rem; font-weight: 500; }
+.trust span::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+.hero-cta { margin-top: 22px; display: none; }
+.wiz { background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px; padding: 26px; display: grid; gap: 18px; box-shadow: 0 10px 30px rgba(17,32,46,0.08); scroll-margin-top: 16px; }
+.wiz-top { display: grid; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.progress { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; border: 1px solid var(--line); }
+.progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+.wiz h3 { font-size: 1.5rem; }
+.wiz .kpi-q { font-size: 1.05rem; }
+.wiz-nav { display: flex; justify-content: space-between; gap: 12px; }
+.wiz-body { display: grid; gap: 14px; min-height: 236px; align-content: start; }
+.wiz .choice span { padding: 12px 20px; font-size: 1rem; }
+.wiz .field input { width: 170px; }
+.wiz-done { text-align: left; display: grid; gap: 14px; }
+.sticky { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--line); display: none; z-index: 5; }
+.sticky .btn { display: block; text-align: center; width: 100%; }
+.opps { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opp { border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 8px; background: var(--surface); }
+.opp h4 { margin: 0; font-family: var(--display); font-size: 1.1rem; }
+.opp p { font-size: 0.95rem; color: var(--muted); }
+.cform { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cform .field input { width: 100%; }
+.faq { max-width: 760px; display: grid; gap: 10px; margin-top: 26px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px; }
+.faq summary { cursor: pointer; font-weight: 600; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::after { content: "+"; font-weight: 700; color: var(--accent); }
+.faq details[open] summary::after { content: "–"; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq details p { padding: 0 0 16px; color: var(--muted); font-size: 0.97rem; }
+#cierre { background: var(--ink); color: var(--bg); text-align: left; }
+#cierre .diag-intro { color: inherit; opacity: 0.8; }
+#cierre .btn { background: var(--accent); }
+@media (max-width: 860px) {
+  .hero2 { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; }
+  .hero-cta { display: block; }
+  .opps, .cform { grid-template-columns: 1fr; }
+  body { padding-bottom: 76px; }
+  .sticky.on { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Smart Procurement, back to resnicoff.dev">Smart <span>Procurement</span></a><a class="langsw" href="smart-procurement.html" hreflang="es" lang="es">Español</a></div></header>
+<main>
+<div class="wrap">
+  <div class="hero2">
+    <div>
+      <h1>Does your company buy with a plan or by putting out fires?</h1>
+      <p class="lead">Answer 7 questions about your purchasing and see where your process stands. The result is instant.</p>
+      <div class="trust"><span>Free</span><span>3 minutes</span><span>We do not store your answers</span></div>
+      <div class="hero-cta"><a class="btn" href="#diagnostico">Start the self-assessment</a></div>
+    </div>
+    <div class="wiz" id="diagnostico" aria-live="polite">
+      <div class="wiz-title"><h2>Purchasing self-assessment</h2><p>7 questions · 3 minutes · instant result</p></div>
+      <div class="wiz-top"><span id="wiz-count">Question 1 of 7</span><div class="progress" aria-hidden="true"><div id="wiz-bar"></div></div></div>
+      <div class="wiz-body" id="wiz-body"></div>
+      <div class="err" id="wiz-err" role="alert"></div>
+      <div class="wiz-nav"><button type="button" class="btn ghost" id="wiz-back">Back</button><button type="button" class="btn" id="wiz-next">Next</button></div>
+    </div>
+  </div>
+</div>
+
+<section id="resultado" hidden style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Your result</div>
+    <div class="result" id="result"></div>
+  </div>
+</section>
+
+<section id="escenas">
+  <div class="wrap">
+    <div class="scenes-head">
+      <div>
+        <div class="eyebrow">What the change looks like</div>
+        <h2>This is how buying works today. This is how it works with a plan.</h2>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Scene">
+        <button class="tab" role="tab" id="tab-hoy" aria-selected="true" aria-controls="scene-hoy">Today</button>
+        <button class="tab" role="tab" id="tab-despues" aria-selected="false" aria-controls="scene-despues">With Smart Procurement</button>
+      </div>
+    </div>
+
+    <div id="scene-hoy" role="tabpanel" aria-labelledby="tab-hoy">
+      <div class="scene-panel">
+      <svg class="sv" viewBox="0 0 680 310" role="img" aria-label="Today: a firefighter puts out burning stock boxes, there are three separate purchase orders for the same product, an ambulance with a question mark stands in for the supplier, and the reorder and lot sheet is out of date.">
+        <line x1="30" y1="300" x2="650" y2="300" stroke="#B4B2A9" stroke-width="1"/>
+        <!-- manguera -->
+        <path d="M30 296 Q70 272 100 238 Q130 212 158 202" stroke="#5F5E5A" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- bombero -->
+        <rect x="92" y="290" width="16" height="10" rx="2" fill="#2C2C2A"/><rect x="114" y="290" width="16" height="10" rx="2" fill="#2C2C2A"/>
+        <rect x="94" y="240" width="14" height="52" fill="#35435B"/><rect x="114" y="240" width="14" height="52" fill="#35435B"/>
+        <rect x="88" y="170" width="48" height="76" rx="8" fill="#E8B923"/><rect x="88" y="214" width="48" height="8" fill="#E6E6E6"/>
+        <line x1="94" y1="188" x2="82" y2="232" stroke="#E8B923" stroke-width="12" stroke-linecap="round"/>
+        <line x1="130" y1="186" x2="158" y2="200" stroke="#E8B923" stroke-width="12" stroke-linecap="round"/>
+        <rect x="156" y="196" width="22" height="9" rx="3" fill="#5F5E5A"/>
+        <circle cx="112" cy="152" r="14" fill="#F2C9A0"/>
+        <path d="M106 160 Q112 155 118 160" stroke="#8A5A3A" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M96 152 A16 16 0 0 1 128 152 L134 157 L90 157 Z" fill="#C0392B"/>
+        <path d="M130 140 q4 6 0 10 q-4 -4 0 -10z" fill="#8FC7EE"/>
+        <!-- agua -->
+        <path d="M180 200 Q240 168 304 186" stroke="#6FB7E8" stroke-width="3" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <path d="M180 203 Q244 180 306 200" stroke="#6FB7E8" stroke-width="3" fill="none" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <!-- estante -->
+        <rect x="300" y="140" width="6" height="160" fill="#6B6B6B"/><rect x="494" y="140" width="6" height="160" fill="#6B6B6B"/>
+        <rect x="300" y="210" width="200" height="5" fill="#6B6B6B"/><rect x="300" y="294" width="200" height="6" fill="#6B6B6B"/>
+        <rect x="314" y="170" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/><rect x="388" y="170" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/>
+        <rect x="314" y="254" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/><rect x="388" y="254" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/>
+        <text class="ts" x="346" y="190" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="420" y="190" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="346" y="274" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="420" y="274" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 0381</text>
+        <!-- llamas -->
+        <polygon points="322,172 330,146 336,160 344,138 352,172" fill="#E8590C"/><polygon points="332,172 338,158 344,150 348,172" fill="#F2B01E"/>
+        <g transform="translate(78 0)"><polygon points="322,172 330,146 336,160 344,138 352,172" fill="#E8590C"/><polygon points="332,172 338,158 344,150 348,172" fill="#F2B01E"/></g>
+        <g transform="translate(76 84)"><polygon points="322,172 330,150 336,162 344,144 352,172" fill="#E8590C"/><polygon points="332,172 338,160 344,154 348,172" fill="#F2B01E"/></g>
+        <circle cx="340" cy="126" r="9" fill="#B4B2A9" opacity="0.55"/><circle cx="348" cy="112" r="7" fill="#B4B2A9" opacity="0.5"/><circle cx="344" cy="100" r="5" fill="#B4B2A9" opacity="0.45"/>
+        <!-- órdenes sueltas -->
+        <rect x="262" y="26" width="74" height="62" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <text class="th" x="272" y="42" dominant-baseline="central" fill="#2C2C2A">PO 1503</text><text class="ts" x="272" y="60" dominant-baseline="central" fill="#5F5E5A">SKU 4712</text><text class="ts" x="272" y="76" dominant-baseline="central" fill="#A32D2D">URGENT</text>
+        <rect x="346" y="26" width="74" height="62" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <text class="th" x="356" y="42" dominant-baseline="central" fill="#2C2C2A">PO 2217</text><text class="ts" x="356" y="60" dominant-baseline="central" fill="#5F5E5A">SKU 4712</text><text class="ts" x="356" y="76" dominant-baseline="central" fill="#A32D2D">URGENT</text>
+        <rect x="430" y="26" width="74" height="62" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <text class="th" x="440" y="42" dominant-baseline="central" fill="#2C2C2A">PO 3340</text><text class="ts" x="440" y="60" dominant-baseline="central" fill="#5F5E5A">SKU 4712</text><text class="ts" x="440" y="76" dominant-baseline="central" fill="#A32D2D">URGENT</text>
+        <!-- hoja vieja -->
+        <rect x="528" y="26" width="112" height="96" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <circle cx="612" cy="100" r="13" fill="#C8A070" opacity="0.35"/>
+        <polygon points="624,26 640,26 640,42" fill="#D3D1C7"/>
+        <text class="th" x="538" y="48" dominant-baseline="central" fill="#2C2C2A">Reorder</text><text class="th" x="538" y="66" dominant-baseline="central" fill="#2C2C2A">and lot</text>
+        <text class="ts" x="538" y="92" dominant-baseline="central" fill="#A32D2D">Calculated in 2014</text>
+        <!-- ambulancia -->
+        <rect x="528" y="254" width="70" height="38" rx="3" fill="#FFFFFF" stroke="#888780"/>
+        <rect x="598" y="264" width="32" height="28" rx="3" fill="#F1EFE8" stroke="#888780"/><rect x="606" y="268" width="18" height="10" rx="2" fill="#B5D4F4"/>
+        <rect x="528" y="276" width="102" height="5" fill="#C0392B"/>
+        <circle cx="562" cy="266" r="8" fill="#1F6FB5"/>
+        <line x1="562" y1="260" x2="562" y2="272" stroke="#fff" stroke-width="2"/><line x1="556.8" y1="263" x2="567.2" y2="269" stroke="#fff" stroke-width="2"/><line x1="556.8" y1="269" x2="567.2" y2="263" stroke="#fff" stroke-width="2"/>
+        <circle cx="550" cy="292" r="8" fill="#2C2C2A"/><circle cx="612" cy="292" r="8" fill="#2C2C2A"/>
+        <circle cx="580" cy="204" r="22" fill="#FFFFFF" stroke="#B4B2A9"/><polygon points="572,222 580,236 588,222" fill="#FFFFFF"/>
+        <text class="q" x="580" y="205" text-anchor="middle" dominant-baseline="central" fill="#A32D2D">?</text>
+        <!-- marcadores -->
+        <g fill="#2C2C2A" stroke="#fff" stroke-width="1.5"><circle cx="64" cy="146" r="11"/><circle cx="250" cy="30" r="11"/><circle cx="552" cy="186" r="11"/><circle cx="520" cy="30" r="11"/></g>
+        <g class="ts" fill="#fff" text-anchor="middle" dominant-baseline="central"><text x="64" y="146">1</text><text x="250" y="30">2</text><text x="552" y="186">3</text><text x="520" y="30">4</text></g>
+      </svg>
+      </div>
+      <ul class="legend">
+        <li><span class="n">1</span><span>Buying is driven by urgency, putting out the fire of the day.</span></li>
+        <li><span class="n">2</span><span>The same product is bought several times a year, in separate orders.</span></li>
+        <li><span class="n">3</span><span>Nobody measures whether the supplier delivers when promised.</span></li>
+        <li><span class="n">4</span><span>When to reorder and how much to order was calculated years ago and never updated.</span></li>
+      </ul>
+    </div>
+
+    <div id="scene-despues" role="tabpanel" aria-labelledby="tab-despues" hidden>
+      <div class="scene-panel">
+      <svg class="sv" viewBox="0 0 680 310" role="img" aria-label="With Smart Procurement: an office worker calmly works on a laptop with a mate gourd, the boxes are in order, there is a single 24-month open order with scheduled deliveries, a truck arriving on time and an updated reorder and lot sheet.">
+        <line x1="30" y1="300" x2="650" y2="300" stroke="#B4B2A9" stroke-width="1"/>
+        <rect x="66" y="200" width="4" height="56" rx="2" fill="#5F5E5A"/><rect x="66" y="252" width="40" height="6" rx="2" fill="#5F5E5A"/><rect x="84" y="258" width="4" height="36" fill="#5F5E5A"/><rect x="68" y="294" width="36" height="4" rx="2" fill="#5F5E5A"/>
+        <rect x="112" y="292" width="22" height="8" rx="2" fill="#2C2C2A"/><rect x="114" y="252" width="12" height="42" fill="#35435B"/><rect x="80" y="238" width="46" height="14" rx="4" fill="#35435B"/>
+        <rect x="72" y="184" width="30" height="62" rx="8" fill="#B5D4F4"/><polygon points="86,186 92,186 90,216 88,216" fill="#2C2C2A"/>
+        <line x1="96" y1="198" x2="132" y2="224" stroke="#B5D4F4" stroke-width="10" stroke-linecap="round"/><circle cx="135" cy="225" r="5" fill="#F2C9A0"/>
+        <circle cx="86" cy="168" r="14" fill="#F2C9A0"/><path d="M72 166 A14 14 0 0 1 100 166 L96 160 L76 160 Z" fill="#4A3418"/>
+        <path d="M80 173 Q86 178 92 173" stroke="#8A5A3A" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <rect x="108" y="228" width="124" height="6" rx="2" fill="#8A6A3A"/><rect x="150" y="234" width="6" height="66" fill="#8A6A3A"/><rect x="222" y="234" width="6" height="66" fill="#8A6A3A"/>
+        <rect x="146" y="224" width="56" height="4" rx="1" fill="#444441"/><rect x="152" y="190" width="44" height="34" rx="3" fill="#444441"/><rect x="156" y="194" width="36" height="26" rx="2" fill="#B5D4F4"/>
+        <rect x="160" y="208" width="6" height="10" fill="#1D9E75"/><rect x="170" y="202" width="6" height="16" fill="#1D9E75"/><rect x="180" y="198" width="6" height="20" fill="#1D9E75"/>
+        <rect x="208" y="214" width="12" height="14" rx="2" fill="#7A5C2E"/><line x1="214" y1="214" x2="218" y2="202" stroke="#C9C9C1" stroke-width="2" stroke-linecap="round"/>
+        <rect x="300" y="140" width="6" height="160" fill="#6B6B6B"/><rect x="494" y="140" width="6" height="160" fill="#6B6B6B"/>
+        <rect x="300" y="210" width="200" height="5" fill="#6B6B6B"/><rect x="300" y="294" width="200" height="6" fill="#6B6B6B"/>
+        <rect x="314" y="170" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/><rect x="388" y="170" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/>
+        <rect x="314" y="254" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/><rect x="388" y="254" width="64" height="40" rx="3" fill="#C8A070" stroke="#8A6A3A"/>
+        <text class="ts" x="346" y="190" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="420" y="190" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="346" y="274" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 4712</text>
+        <text class="ts" x="420" y="274" text-anchor="middle" dominant-baseline="central" fill="#4A3418">SKU 0381</text>
+        <rect x="270" y="26" width="226" height="82" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <text class="th" x="282" y="46" dominant-baseline="central" fill="#2C2C2A">Open order · 24 months</text>
+        <g fill="#FFFFFF" stroke="#1D9E75" stroke-width="1.5"><rect x="282" y="62" width="11" height="11" rx="2"/><rect x="306" y="62" width="11" height="11" rx="2"/><rect x="330" y="62" width="11" height="11" rx="2"/><rect x="354" y="62" width="11" height="11" rx="2"/><rect x="378" y="62" width="11" height="11" rx="2"/><rect x="402" y="62" width="11" height="11" rx="2"/><rect x="426" y="62" width="11" height="11" rx="2"/><rect x="450" y="62" width="11" height="11" rx="2"/></g>
+        <text class="ts" x="282" y="92" dominant-baseline="central" fill="#5F5E5A">Scheduled deliveries</text>
+        <rect x="528" y="26" width="112" height="96" rx="3" fill="#FFFFFF" stroke="#B4B2A9"/>
+        <text class="th" x="538" y="48" dominant-baseline="central" fill="#2C2C2A">Reorder</text><text class="th" x="538" y="66" dominant-baseline="central" fill="#2C2C2A">and lot</text>
+        <text class="ts" x="538" y="92" dominant-baseline="central" fill="#2F6B0E">Updated</text>
+        <circle cx="618" cy="46" r="11" fill="#3B6D11"/><path d="M612 46 L617 51 L625 41" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="540" y="252" width="64" height="38" rx="3" fill="#F1EFE8" stroke="#888780"/><rect x="604" y="262" width="28" height="28" rx="3" fill="#D3D1C7" stroke="#888780"/><rect x="612" y="268" width="14" height="10" rx="2" fill="#B5D4F4"/>
+        <circle cx="558" cy="292" r="8" fill="#2C2C2A"/><circle cx="620" cy="292" r="8" fill="#2C2C2A"/>
+        <circle cx="590" cy="204" r="22" fill="#FFFFFF" stroke="#B4B2A9"/><polygon points="582,222 590,236 598,222" fill="#FFFFFF"/>
+        <path d="M580 204 L587 211 L601 196" stroke="#3B6D11" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#2C2C2A" stroke="#fff" stroke-width="1.5"><circle cx="56" cy="146" r="11"/><circle cx="258" cy="30" r="11"/><circle cx="560" cy="190" r="11"/><circle cx="520" cy="30" r="11"/></g>
+        <g class="ts" fill="#fff" text-anchor="middle" dominant-baseline="central"><text x="56" y="146">1</text><text x="258" y="30">2</text><text x="560" y="190">3</text><text x="520" y="30">4</text></g>
+      </svg>
+      </div>
+      <ul class="legend">
+        <li><span class="n">1</span><span>Buying follows a plan, not urgency.</span></li>
+        <li><span class="n">2</span><span>One open order for 24 months, with scheduled deliveries.</span></li>
+        <li><span class="n">3</span><span>Suppliers deliver on time and their performance is measured.</span></li>
+        <li><span class="n">4</span><span>Reorder points and lots calculated from data and reviewed.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="modelo">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>Commit to what is certain. Leave the uncertain part variable.</h2>
+    <div class="model">
+      <div>
+        <p>Instead of tendering every few months, you tender once every two years and issue open purchase orders. For each product, the study recommends how much to commit to the supplier and how much to leave variable.</p>
+        <p style="margin-top:14px">The committed part is negotiated with a reward from the supplier. The variable part gives you room if demand changes. The right point comes out of a calculation, which we show with an example.</p>
+      </div>
+      <div class="ex-card" aria-label="Example result: commit 850 units and leave up to 1,400 variable">
+        <h4>Example result</h4>
+        <div class="scale" role="img" aria-label="Bar from 0 to 1,400 units: 850 committed and the rest variable">
+          <div class="firm" style="width:60.7%">850 firm</div>
+          <div class="var" style="left:60.7%;right:0">up to 550 variable</div>
+        </div>
+        <div class="axis" aria-hidden="true"><span style="left:0">0</span><span style="left:71.4%">1,000 (typical demand)</span><span style="left:100%">1,400</span></div>
+      </div>
+    </div>
+
+    <div class="ex">
+      <div>
+        <h3>Worked example for one product</h3>
+        <p class="fine" style="margin-top:6px">All numbers are made up so the calculation is easy to follow. In a real study they come from your data.</p>
+      </div>
+
+      <div class="ex-grid">
+        <div class="ex-card">
+          <h4>1. How much might be ordered in 24 months</h4>
+          <p>The simulation tests many demand scenarios. Here we use five, equally likely, so the calculation can be done by hand:</p>
+          <div class="chips"><span class="chip">700</span><span class="chip">850</span><span class="chip">1,000</span><span class="chip">1,150</span><span class="chip">1,400</span></div>
+          <p class="fine">Units over 24 months.</p>
+        </div>
+        <div class="ex-card">
+          <h4>2. What the supplier offers and what overbuying costs</h4>
+          <ul class="assume">
+            <li>Price: <b>$10</b> per unit.</li>
+            <li>Commitment reward, as a discount on the committed amount: <b>1%</b> up to 700 units ($0.10 per unit), <b>2%</b> up to 1,000 ($0.20) and <b>3%</b> above that ($0.30).</li>
+            <li>Cost of leftover goods (financing, storage, expiry): <b>$2</b> per leftover unit.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ex-card">
+        <h4>3. How much to commit</h4>
+        <p>For each amount, we calculate how much would be left over on average, what that surplus costs and what the reward pays.</p>
+        <div class="table-wrap">
+          <table class="calc">
+            <thead><tr><th>Committed</th><th>Expected surplus</th><th>Surplus cost</th><th>Supplier reward</th><th>Net result</th></tr></thead>
+            <tbody>
+              <tr><td>700 u.</td><td>0 u.</td><td>$0</td><td>$70</td><td>$70</td></tr>
+              <tr class="best"><td>850 u. · recommended</td><td>30 u.</td><td>$60</td><td>$170</td><td>$110</td></tr>
+              <tr><td>1,000 u.</td><td>90 u.</td><td>$180</td><td>$200</td><td>$20</td></tr>
+              <tr><td>1,150 u.</td><td>180 u.</td><td>$360</td><td>$345</td><td class="neg">−$15</td></tr>
+              <tr><td>1,400 u.</td><td>380 u.</td><td>$760</td><td>$420</td><td class="neg">−$340</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="hl"><strong>How to read the 850 row.</strong> Only in the 700 scenario are 150 units left over; in the other four nothing is left. The average is 150 ÷ 5 = 30 units, which at $2 cost $60. The reward is 850 × $0.20 = $170. Net result: 170 − 60 = <strong>$110</strong>.</div>
+        <p>Committing more raises the reward, but the surplus grows faster. The study looks for the point where the difference is largest: here, <strong>850 firm units</strong>. The rest, up to 1,400, stays variable: you order it only if demand needs it, with the supplier notified and capacity reserved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="como">
+  <div class="wrap">
+    <div class="eyebrow">The path</div>
+    <h2>Four steps, from the check-up to the habit.</h2>
+    <p class="diag-intro">Each step answers a question: what we do, what it is for and what you take away when it is done.</p>
+    <div class="phases">
+
+      <article class="phase">
+        <div class="phase-head"><div class="num">1</div><div><h3>Diagnosis</h3><div class="sub">Where do you stand today?</div></div></div>
+        <div class="phase-grid">
+          <div><h4>What we do</h4><p>We walk through how purchasing works today, from the moment someone needs a material until it leaves the warehouse. We measure the seven indicators and review how they are calculated.</p></div>
+          <div class="why"><h4>What it is for</h4><p>To know where you start from. Without a baseline no saving can be demonstrated, and without seeing where money is lost you cannot tell where to begin.</p></div>
+          <div><h4>What you take away</h4><ul class="checks">
+            <li>Status report: your level and the seven indicators with traffic lights</li>
+            <li>Map of the purchasing process, showing where days are lost</li>
+            <li>List of urgent purchases, with the cause of each</li>
+            <li>First read of the materials master: duplicates and codes inherited from mergers</li>
+            <li>Candidate materials and suppliers to group and commit volume to</li>
+            <li>Estimate of the possible saving, calculated with your data</li>
+            <li>Recommendation on whether to go ahead and where to start</li>
+          </ul></div>
+        </div>
+        <div class="extra">
+          <h4>What we collect and why</h4>
+          <div class="mini-grid">
+            <div class="mini"><strong>Purchase and consumption history</strong><span>To decide how much to commit for each product.</span></div>
+            <div class="mini"><strong>Suppliers and delivery performance</strong><span>To choose who to commit volume to.</span></div>
+            <div class="mini"><strong>Current costs and terms</strong><span>To know what a commitment is worth before negotiating it.</span></div>
+          </div>
+          <p class="fine">If a piece of data does not help make a decision in the service, we do not ask for it.</p>
+        </div>
+      </article>
+
+      <article class="phase">
+        <div class="phase-head"><div class="num">2</div><div><h3>Adjustment plan</h3><div class="sub">What do you do until the next tender?</div></div></div>
+        <div class="phase-grid">
+          <div><h4>What we do</h4><p>Material by material, we define how each one gets to the tender. Then we tender in waves: first what expires soonest and what moves the most money, then the rest.</p></div>
+          <div class="why"><h4>What it is for</h4><p>Because the operation cannot wait two years to get in order, and because tendering everything at once is not realistic. Each material enters the two-year regime when its turn comes, and meanwhile the firefighting stops.</p></div>
+          <div><h4>What you take away</h4><ul class="checks">
+            <li>One sheet per material: current situation, chosen route, target tender date and actions in the meantime</li>
+            <li>Calendar of tenders by wave</li>
+            <li>Interim replenishment rules for critical materials</li>
+            <li>Template and guide for bridge agreements with current suppliers</li>
+            <li>Review of current contracts: what each one allows and what it prevents</li>
+          </ul></div>
+        </div>
+        <div class="extra">
+          <h4>Two routes depending on the material</h4>
+          <div class="routes">
+            <div class="route"><span class="tag">No current agreement</span><strong>Scheduled one-off purchase</strong><span>You plan how much to buy and when, instead of buying when it runs out, until the tender date.</span></div>
+            <div class="route"><span class="tag">With a current agreement</span><strong>Adjust the agreement or wait for it to expire</strong><span>Decided case by case, after checking what the contract says.</span></div>
+          </div>
+          <div class="gantt" role="img" aria-label="Example of three tender waves: each one starts at a different time and then enters a two-year cycle.">
+            <div class="g-row"><span>Wave 1</span><div class="g-track"><div class="g-pre" style="width:8%"></div><div class="g-on" style="left:8%">Tender · 2-year cycle</div></div></div>
+            <div class="g-row"><span>Wave 2</span><div class="g-track"><div class="g-pre" style="width:33%"></div><div class="g-on" style="left:33%">Tender · 2-year cycle</div></div></div>
+            <div class="g-row"><span>Wave 3</span><div class="g-track"><div class="g-pre" style="width:58%"></div><div class="g-on" style="left:58%">Tender · 2-year cycle</div></div></div>
+            <div class="g-legend"><span><i style="background:var(--warn-bg);border:1px solid var(--line)"></i>While waiting: scheduled purchases or current agreement</span><span><i style="background:var(--accent)"></i>Already buying on a two-year basis</span></div>
+          </div>
+          <p class="fine">Illustrative example. Timing depends on each client.</p>
+        </div>
+      </article>
+
+      <article class="phase">
+        <div class="phase-head"><div class="num">3</div><div><h3>Building the process</h3><div class="sub">How do you buy on a two-year basis?</div></div></div>
+        <div class="phase-grid">
+          <div><h4>What we do</h4><p>We group the materials by supplier so they are tendered together. We simulate demand over 24 months and recommend, for each product, how much to commit and how much to leave variable. We prepare the tender document, which asks each supplier for the data we need to decide.</p></div>
+          <div class="why"><h4>What it is for</h4><p>So that offers are compared by total cost and not just by price, and so the commitment is the right one: not so much that you end up with surplus stock, nor so little that you lose the supplier reward.</p></div>
+          <div><h4>What you take away</h4><ul class="checks">
+            <li>24-month purchase plan: for each material, firm quantity and variable quantity</li>
+            <li>Cleaned-up materials master, with every item in its purchasing group</li>
+            <li>Tender packages, with materials grouped by supplier</li>
+            <li>Tender document ready, with the mandatory bid fields</li>
+            <li>Spreadsheet to compare offers by total cost</li>
+            <li>Negotiation guide for the commitment reward: what to ask for and how far to give</li>
+            <li>Open purchase order template, with delivery schedule</li>
+            <li>Award recommendation when the offers arrive</li>
+          </ul></div>
+        </div>
+        <div class="extra">
+          <h4>First, clean up the materials master</h4>
+          <p>Before grouping and tendering, you need to know what is really being bought. In many companies the materials master was never checked: the same item is entered under several codes, or inherited codes from another company after a merger. That hides the real volume and weakens the negotiation with suppliers. It happens with what is sold and also with spare parts and maintenance materials.</p>
+          <div class="mini-grid">
+            <div class="mini"><strong>What we bring together</strong><span>The contract history (who sold us what) and the materials master, with the short and long description of each item.</span></div>
+            <div class="mini"><strong>Who proposes</strong><span>An artificial intelligence tool suggests which items are really the same and which purchasing group each one belongs to.</span></div>
+            <div class="mini"><strong>Who decides</strong><span>The company's own people review what is proposed, starting with the doubtful cases.</span></div>
+          </div>
+          <p class="fine">The result is a clean master with every item in a purchasing group. Each group is tendered together.</p>
+        </div>
+      </article>
+
+      <article class="phase">
+        <div class="phase-head"><div class="num">4</div><div><h3>Keeping it going</h3><div class="sub">How do you keep the order?</div></div></div>
+        <div class="phase-grid">
+          <div><h4>What we do</h4><p>We leave the follow-up running: meetings where the plan is reviewed, a dashboard with the seven indicators and rules that signal when to correct an open order if consumption changes.</p></div>
+          <div class="why"><h4>What it is for</h4><p>So the order is not lost. A two-year commitment needs someone to watch it and adjust it, and results are compared against the starting situation.</p></div>
+          <div><h4>What you take away</h4><ul class="checks">
+            <li>Dashboard of the seven indicators, with the formula and owner of each</li>
+            <li>Format of the follow-up meetings (S&amp;OP, sales and operations planning): what is reviewed, who decides and how often</li>
+            <li>Rules to correct an open order if consumption changes</li>
+            <li>Periodic supplier evaluation</li>
+            <li>Results report against the starting situation</li>
+            <li>Renewal plan as the two-year term approaches its end</li>
+          </ul></div>
+        </div>
+      </article>
+    </div>
+    <p class="role"><strong>You run the tenders and the negotiations.</strong> We advise you on the process: the tender document, the criteria, the negotiation guides and the award recommendation.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">Frequently asked questions</div>
+    <h2>What people usually ask before starting.</h2>
+    <div class="faq">
+      <details><summary>Do I have to change my logistics provider?</summary><p>No. Smart Procurement organizes how you buy what you keep in the warehouse. Your provider keeps running the operation and supplies the stock and movement data.</p></details>
+      <details><summary>Who runs the tenders?</summary><p>You do. We advise you on the process: the tender document, the criteria, the negotiation guides and the award recommendation.</p></details>
+      <details><summary>What do I need to get started?</summary><p>A purchase and consumption history for the last two to three years. We review it together in the diagnosis, even if it is not perfect.</p></details>
+      <details><summary>What if we hardly measure anything today?</summary><p>That is a good starting point. Not measuring is also a result, and measuring properly is exactly the first thing that gets sorted out in the diagnosis.</p></details>
+      <details><summary>How long does it take?</summary><p>It depends on the size of the company, how many suppliers and products it has and how orderly the data is. The diagnosis comes first, and from it comes a plan with timelines for each of the four steps.</p></details>
+      <details><summary>Does the self-assessment store my data?</summary><p>No. Answers are processed in your browser and are not sent anywhere. If you want to review them with us, you send them yourself by email.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="cierre">
+  <div class="wrap">
+    <h2>Start by knowing where you stand.</h2>
+    <p class="diag-intro">It takes 3 minutes, it is free and you leave no data. If you prefer to talk directly, write to us at martin@resnicoff.dev.</p>
+    <div class="cta-row" style="margin-top:22px"><a class="btn" href="#diagnostico">Take the self-assessment</a></div>
+  </div>
+</section>
+</main>
+<div class="sticky" id="sticky"><a class="btn" href="#diagnostico">Take the self-assessment</a></div>
+<footer><div class="wrap">resnicoff.dev · Smart Procurement. The color cut-offs are a reference criterion of the service, not a standard. Self-assessment answers are not stored on this page.</div></footer>
+
+<script>
+(function () {
+  /* Scenes */
+  var tabHoy = document.getElementById('tab-hoy'), tabDes = document.getElementById('tab-despues');
+  var sHoy = document.getElementById('scene-hoy'), sDes = document.getElementById('scene-despues');
+  function show(which) { var hoy = which === 'hoy'; sHoy.hidden = !hoy; sDes.hidden = hoy; tabHoy.setAttribute('aria-selected', String(hoy)); tabDes.setAttribute('aria-selected', String(!hoy)); }
+  tabHoy.addEventListener('click', function () { show('hoy'); });
+  tabDes.addEventListener('click', function () { show('despues'); });
+
+  /* Autodiagnóstico en una pregunta por pantalla */
+  var KPIS = [
+    { id: 'urg', name: 'Urgent purchases', kind: 'pct', unit: '% of spend',
+      q: 'Of everything you buy, what percentage of spend is urgent purchasing?', how: 'Value of urgent purchases divided by total value purchased.',
+      pts: function (v) { return v <= 10 ? 2 : v <= 25 ? 1 : 0; }, ref: 'green up to 10%, amber up to 25%',
+      impact: 'Urgent purchases are made with no time to compare offers or negotiate terms.' },
+    { id: 'qui', name: 'Stockouts', kind: 'pct', unit: '% of SKUs',
+      q: 'In a typical month, what percentage of SKUs (product codes) were out of stock?', how: 'SKUs that ran out of stock divided by total SKUs, for one month.',
+      pts: function (v) { return v <= 2 ? 2 : v <= 5 ? 1 : 0; }, ref: 'green up to 2%, amber up to 5%',
+      impact: 'Every stockout puts a service or a sale at risk, and tends to trigger more urgent purchases.' },
+    { id: 'ped', name: 'Orders complete and on time', kind: 'pct', unit: '% of orders',
+      q: 'What percentage of your customer orders ships complete and on time?', how: 'Number of orders delivered complete and on time divided by total orders.',
+      pts: function (v) { return v >= 95 ? 2 : v >= 85 ? 1 : 0; }, ref: 'green from 95%, amber from 85%',
+      impact: 'This is what your customers see: incomplete or late orders.' },
+    { id: 'dia', name: 'Days of stock', kind: 'days', unit: 'days',
+      q: 'How many days of stock does your policy set, and how many do you actually hold?', how: 'The policy is compared with the real average. A large gap, up or down, is a bad sign.',
+      pts: function (v) { return v <= 10 ? 2 : v <= 30 ? 1 : 0; }, ref: 'green up to 10% deviation, amber up to 30%',
+      impact: 'If real stock drifts from policy, either too much inventory is tied up or you are about to run short.' },
+    { id: 'ent', name: 'Supplier deliveries on time', kind: 'pct', unit: '% of deliveries',
+      q: 'What percentage of your suppliers\' deliveries arrive on the promised date?', how: 'Deliveries received on the promised date divided by total deliveries.',
+      pts: function (v) { return v >= 90 ? 2 : v >= 75 ? 1 : 0; }, ref: 'green from 90%, amber from 75%',
+      impact: 'Without knowing whether suppliers perform, you cannot plan or commit volume to the ones that do.' },
+    { id: 'lic', name: 'Tenders for the same product', kind: 'count', unit: 'per year',
+      q: 'How many times a year is the same product formally tendered or quoted again?', how: 'Number of tenders for the same product in a year. One every two years is 0.5.',
+      pts: function (v) { return v <= 0.5 ? 2 : v <= 1 ? 1 : 0; }, ref: 'green up to 0.5 per year, amber up to 1',
+      impact: 'Every repeated tender for the same product is work you avoid with a two-year order.' },
+    { id: 'oc', name: 'Spend covered by open orders', kind: 'pct', unit: '% of spend',
+      q: 'What percentage of spend is covered by open purchase orders?', how: 'An open order is an agreement for a period with scheduled deliveries. Value bought under open orders divided by total value.',
+      pts: function (v) { return v >= 60 ? 2 : v >= 30 ? 1 : 0; }, ref: 'green from 60%, amber from 30%',
+      impact: 'What is not covered by an open order is bought piecemeal, with no commitment and no better terms.' }
+  ];
+  var LEVELS = [
+    { name: 'Putting out fires', max: 3, text: 'Most purchasing is resolved under urgency and little is measured. There is a lot to gain by ordering the process, and it makes sense to start by measuring.' },
+    { name: 'Reacting', max: 7, text: 'Some things are measured and organized, but purchasing still responds to events instead of a plan. The next step is to plan by supplier and by period.' },
+    { name: 'Organized', max: 11, text: 'The process works and is measured. The next leap is to buy with a two-year view: group by supplier and commit what can be committed.' },
+    { name: 'Buying two years ahead', max: 14, text: 'You already buy with a plan. What remains is fine-tuning how much to commit on each product and sustaining the review over time.' }
+  ];
+  var ans = KPIS.map(function () { return { m: null, a: '', b: '' }; });
+  var cur = 0;
+  var body = document.getElementById('wiz-body'), err = document.getElementById('wiz-err');
+  var btnNext = document.getElementById('wiz-next'), btnBack = document.getElementById('wiz-back');
+  var wizBox = document.getElementById('diagnostico');
+  var resBox = document.getElementById('result'), resSec = document.getElementById('resultado');
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function parse(t) { var r = String(t || '').replace(',', '.').trim(); return r === '' ? NaN : Number(r); }
+
+  function field(id, label, val) { return '<label class="field" for="' + id + '">' + label + '<input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '"></label>'; }
+  function renderStep() {
+    var k = KPIS[cur], a = ans[cur];
+    document.getElementById('wiz-count').textContent = 'Question ' + (cur + 1) + ' of ' + KPIS.length;
+    document.getElementById('wiz-bar').style.width = (cur / KPIS.length * 100) + '%';
+    var fields = k.kind === 'days' ? field('v-a', 'Days per policy', a.a) + field('v-b', 'Average actual days', a.b) : field('v-a', 'Your figure (' + k.unit + ')', a.a);
+    body.innerHTML = '<h3>' + k.name + '</h3><div class="kpi-q">' + k.q + '</div><div class="kpi-how">' + k.how + '</div>' +
+      '<div class="choice" role="radiogroup" aria-label="' + esc(k.name) + '">' +
+      '<label><input type="radio" name="m" id="m-si" value="si"' + (a.m === true ? ' checked' : '') + '><span>We measure it</span></label>' +
+      '<label><input type="radio" name="m" id="m-no" value="no"' + (a.m === false ? ' checked' : '') + '><span>We do not measure it</span></label></div>' +
+      '<div class="fields" id="fields"' + (a.m === true ? '' : ' hidden') + '>' + fields + '</div>';
+    err.textContent = '';
+    btnBack.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    btnNext.textContent = cur === KPIS.length - 1 ? 'See my result' : 'Next';
+    document.getElementById('m-si').addEventListener('change', function () { a.m = true; document.getElementById('fields').hidden = false; var f = document.getElementById('v-a'); if (f) f.focus(); });
+    document.getElementById('m-no').addEventListener('change', function () { a.m = false; document.getElementById('fields').hidden = true; setTimeout(next, 220); });
+    ['v-a', 'v-b'].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      el.addEventListener('input', function () { a[id === 'v-a' ? 'a' : 'b'] = el.value; el.setAttribute('aria-invalid', 'false'); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); next(); } });
+    });
+  }
+  function valid() {
+    var k = KPIS[cur], a = ans[cur];
+    if (a.m === null) { err.textContent = 'Choose an option to continue.'; return false; }
+    if (a.m === false) return true;
+    var A = parse(a.a), B = parse(a.b), ea = document.getElementById('v-a'), eb = document.getElementById('v-b');
+    if (k.kind === 'days') {
+      if (!(A > 0)) { ea.setAttribute('aria-invalid', 'true'); ea.focus(); err.textContent = 'Enter the policy days (greater than zero).'; return false; }
+      if (!(B >= 0)) { eb.setAttribute('aria-invalid', 'true'); eb.focus(); err.textContent = 'Enter the average actual days.'; return false; }
+      return true;
+    }
+    var max = k.kind === 'pct' ? 100 : 1000;
+    if (!(A >= 0) || A > max) { ea.setAttribute('aria-invalid', 'true'); ea.focus(); err.textContent = k.kind === 'pct' ? 'Enter a number between 0 and 100.' : 'Enter a number greater than or equal to zero.'; return false; }
+    return true;
+  }
+  function next() {
+    if (!valid()) return;
+    if (cur < KPIS.length - 1) { cur++; renderStep(); } else { finish(); }
+  }
+  function back() { if (cur > 0) { cur--; renderStep(); } }
+  btnNext.addEventListener('click', next);
+  btnBack.addEventListener('click', back);
+
+  function utm() {
+    try { var p = new URLSearchParams(window.location.search), o = []; ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (p.get(k)) o.push(k + '=' + p.get(k)); }); return o.join(' '); } catch (e) { return ''; }
+  }
+  function compute() {
+    var rows = [], total = 0;
+    KPIS.forEach(function (k, i) {
+      var a = ans[i], shown, pts;
+      if (!a.m) { shown = 'Not measured'; pts = 0; }
+      else if (k.kind === 'days') { var p = parse(a.a), r = parse(a.b), dev = Math.abs(r - p) / p * 100; shown = 'Policy ' + p + ' · actual ' + r + ' days (deviation ' + Math.round(dev) + '%)'; pts = k.pts(dev); }
+      else { var v = parse(a.a); shown = String(v) + (k.kind === 'pct' ? '%' : ' per year'); pts = k.pts(v); }
+      rows.push({ k: k, shown: shown, pts: pts, unmeasured: !a.m }); total += pts;
+    });
+    return { rows: rows, total: total };
+  }
+  function finish() {
+    var ev = compute();
+    var lvl = LEVELS.filter(function (l) { return ev.total <= l.max; })[0], idx = LEVELS.indexOf(lvl);
+    document.getElementById('wiz-bar').style.width = '100%';
+    document.getElementById('wiz-count').textContent = 'Done';
+    body.innerHTML = '<div class="wiz-done"><h3>Your level: ' + lvl.name + '</h3><p class="kpi-q">' + ev.total + ' of 14 points. Below you can see the detail and what to tackle first.</p><a class="btn" href="#resultado" id="go-res">See my result</a></div>';
+    btnNext.style.display = 'none'; btnBack.style.display = 'none'; err.textContent = '';
+
+    var sorted = ev.rows.slice().sort(function (x, y) { return x.pts - y.pts; }).filter(function (r) { return r.pts < 2; }).slice(0, 2);
+    var opps = sorted.length ? sorted.map(function (r) {
+      var cls = r.pts === 1 ? 'a' : 'r', txt = r.unmeasured ? 'No data' : r.pts === 1 ? 'Amber' : 'Red';
+      return '<div class="opp"><span class="pill ' + cls + '"><i></i>' + txt + '</span><h4>' + r.k.name + '</h4><p>' + r.k.impact + (r.unmeasured ? ' Not measuring it is already a finding: without this figure there is no way to know whether it improves.' : '') + '</p></div>';
+    }).join('') : '<div class="opp"><h4>No big gaps</h4><p>All indicators are green. What comes next is fine-tuning how much to commit and sustaining the review.</p></div>';
+    var table = ev.rows.map(function (r) {
+      var cls = r.pts === 2 ? 'g' : r.pts === 1 ? 'a' : 'r', txt = r.pts === 2 ? 'Green' : r.pts === 1 ? 'Amber' : (r.unmeasured ? 'No data' : 'Red');
+      return '<tr><td><strong>' + r.k.name + '</strong></td><td>' + esc(r.shown) + '</td><td><span class="pill ' + cls + '"><i></i>' + txt + '</span></td></tr>';
+    }).join('');
+    var lines = ['Smart Procurement self-assessment', 'Level: ' + lvl.name + ' (' + ev.total + ' of 14)', ''];
+    ev.rows.forEach(function (r) { lines.push('- ' + r.k.name + ': ' + r.shown); });
+    var u = utm(); if (u) lines.push('', 'Source: ' + u);
+    var summary = lines.join('\n');
+
+    resBox.innerHTML =
+      '<div class="level-card"><div class="score">Your result: ' + ev.total + ' of 14 points</div><h3>' + lvl.name + '</h3><p>' + lvl.text + '</p>' +
+      '<div class="ladder" aria-hidden="true">' + LEVELS.map(function (l, i) { return '<div class="' + (i === idx ? 'on' : '') + '">' + l.name + '</div>'; }).join('') + '</div></div>' +
+      '<div><h3 style="margin-bottom:14px">Where to start</h3><div class="opps">' + opps + '</div></div>' +
+      '<div class="contact"><h3>Let us review your result together</h3><p>We show you what would change in your case and where we would start. No commitment.</p>' +
+      '<div class="cform"><label class="field" for="c-name">Your name<input id="c-name" type="text" autocomplete="name"></label><label class="field" for="c-co">Your company<input id="c-co" type="text" autocomplete="organization"></label></div>' +
+      '<div class="cta-row"><a class="btn" id="mail" href="#">Email me my result</a><button type="button" class="btn ghost" id="btn-copy">Copy summary</button><span class="fine" id="copy-msg"></span></div>' +
+      '<div class="fine">Your email app opens with the summary ready. You can also write to martin@resnicoff.dev.</div></div>' +
+      '<details class="faq" style="margin:0;max-width:none"><summary>See the detail of the seven indicators</summary><div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Your figure</th><th>Status</th></tr></thead><tbody>' + table + '</tbody></table></div>' +
+      '<p class="fine" style="padding-bottom:14px">Green adds 2 points, amber 1, red or no data 0. Reference cut-offs: ' + KPIS.map(function (k) { return k.name.toLowerCase() + ': ' + k.ref; }).join('; ') + '.</p></details>';
+    resSec.hidden = false;
+    function mailHref() {
+      var n = document.getElementById('c-name').value.trim(), c = document.getElementById('c-co').value.trim();
+      var head = (n || c) ? ['Contact: ' + [n, c].filter(Boolean).join(' · '), ''] : [];
+      return 'mailto:martin@resnicoff.dev?subject=' + encodeURIComponent('Smart Procurement: I would like to review my self-assessment') + '&body=' + encodeURIComponent(head.concat([summary]).join('\n'));
+    }
+    var mail = document.getElementById('mail'); mail.href = mailHref();
+    ['c-name', 'c-co'].forEach(function (id) { document.getElementById(id).addEventListener('input', function () { mail.href = mailHref(); }); });
+    document.getElementById('btn-copy').addEventListener('click', function () {
+      var msg = document.getElementById('copy-msg');
+      try { navigator.clipboard.writeText(summary).then(function () { msg.textContent = 'Copied.'; }, function () { msg.textContent = 'Could not copy. Write to us at martin@resnicoff.dev.'; }); }
+      catch (e) { msg.textContent = 'Could not copy. Write to us at martin@resnicoff.dev.'; }
+    });
+    resSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    updateSticky();
+  }
+
+  /* Barra fija en celular */
+  var sticky = document.getElementById('sticky'), wizVisible = true;
+  var typing = false, atEnd = false;
+  function updateSticky() { sticky.classList.toggle('on', !wizVisible && resSec.hidden && !typing && !atEnd); }
+  document.addEventListener('focusin', function (e) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { typing = true; updateSticky(); } });
+  document.addEventListener('focusout', function () { typing = false; updateSticky(); });
+  var cierre = document.getElementById('cierre');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { wizVisible = es[0].isIntersecting; updateSticky(); }, { threshold: 0.1 }).observe(wizBox);
+    new IntersectionObserver(function (es) { atEnd = es[0].isIntersecting; updateSticky(); }, { threshold: 0.1 }).observe(cierre);
+  }
+  renderStep();
+})();
+</script>
+</body>
+</html>

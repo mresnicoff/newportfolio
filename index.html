@@ -640,6 +640,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     });
     var pt = DICT[l] && DICT[l]["page.title"];
     document.title = pt ? pt : "Martín Resnicoff · Consultor en supply chain y logística";
+    var spl = document.querySelector("#procurement .links a");
+    if(spl) spl.setAttribute("href", l === "es" ? "smart-procurement.html" : "smart-procurement-en.html");
     document.querySelectorAll("#lang [data-l]").forEach(function(s){ s.classList.toggle("on", s.dataset.l===l); });
     try{ localStorage.setItem("lang", l); }catch(e){}
     renderResults(); renderDemos(); renderContact(); redrawAll();

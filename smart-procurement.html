@@ -61,6 +61,9 @@ a { color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
 header.top { padding: 22px 0 0; }
+header.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.langsw { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.langsw:hover { color: var(--ink); }
 .brand { color: var(--ink); text-decoration: none; display: inline-block; font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.01em; }
 .brand span { color: var(--accent); }
 
@@ -276,7 +279,7 @@ footer { padding: 36px 0 56px; color: var(--muted); font-size: 0.9rem; }
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Smart Procurement, volver a resnicoff.dev">Smart <span>Procurement</span></a></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Smart Procurement, volver a resnicoff.dev">Smart <span>Procurement</span></a><a class="langsw" href="smart-procurement-en.html" hreflang="en" lang="en">English</a></div></header>
 <main>
 <div class="wrap">
   <div class="hero2">
@@ -513,6 +516,7 @@ footer { padding: 36px 0 56px; color: var(--muted); font-size: 0.9rem; }
             <li>Informe de situación: tu nivel y los siete indicadores con semáforo</li>
             <li>Mapa del proceso de compras, con los puntos donde se pierden días</li>
             <li>Lista de compras urgentes, con la causa de cada una</li>
+            <li>Primera lectura del maestro de materiales: duplicados y códigos heredados de fusiones</li>
             <li>Materiales y proveedores candidatos para agrupar y comprometer volumen</li>
             <li>Estimación del ahorro posible, calculada con tus datos</li>
             <li>Recomendación de si conviene avanzar y por dónde empezar</li>
@@ -565,6 +569,7 @@ footer { padding: 36px 0 56px; color: var(--muted); font-size: 0.9rem; }
           <div class="why"><h4>Para qué</h4><p>Para que las ofertas se comparen por costo total y no solo por precio, y para que el compromiso sea el justo: no tanto que te sobre stock, ni tan poco que pierdas el premio del proveedor.</p></div>
           <div><h4>Qué te llevás</h4><ul class="checks">
             <li>Plan de compras a 24 meses: por material, cantidad firme y cantidad variable</li>
+            <li>Maestro de materiales ordenado, con cada ítem en su grupo de compra</li>
             <li>Paquetes de licitación, con los materiales agrupados por proveedor</li>
             <li>Pliego listo, con los campos obligatorios de la oferta</li>
             <li>Planilla para comparar ofertas por costo total</li>
@@ -572,6 +577,16 @@ footer { padding: 36px 0 56px; color: var(--muted); font-size: 0.9rem; }
             <li>Modelo de orden de compra abierta, con cronograma de entregas</li>
             <li>Recomendación de adjudicación cuando lleguen las ofertas</li>
           </ul></div>
+        </div>
+        <div class="extra">
+          <h4>Primero, ordenar el maestro de materiales</h4>
+          <p>Antes de agrupar y licitar hay que saber qué se compra realmente. En muchas empresas el maestro de materiales nunca se revisó: el mismo ítem está cargado con varios códigos, o heredó códigos de otra empresa tras una fusión. Eso esconde el volumen real y debilita la negociación con los proveedores. Pasa con lo que se vende y también con los repuestos y materiales de mantenimiento.</p>
+          <div class="mini-grid">
+            <div class="mini"><strong>Qué se junta</strong><span>El historial de contratos (quién nos vendió qué) y el maestro de materiales, con la descripción corta y la larga de cada ítem.</span></div>
+            <div class="mini"><strong>Quién propone</strong><span>Una herramienta de inteligencia artificial sugiere qué ítems son en realidad el mismo y a qué grupo de compra pertenece cada uno.</span></div>
+            <div class="mini"><strong>Quién decide</strong><span>Las personas de la empresa revisan lo que se propone, empezando por los casos dudosos.</span></div>
+          </div>
+          <p class="fine">El resultado es un maestro ordenado, con cada ítem en un grupo de compra. Cada grupo se licita junto.</p>
         </div>
       </article>
 
