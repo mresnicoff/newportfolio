@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Replenishment engine for 1,000 synthetic SKUs: safety stock from costs, lot-sized shipments by port, and a stock cap with its price. By Martín Resnicoff.">
+<meta property="og:title" content="Replenishment Engine">
+<meta property="og:description" content="Safety stock from costs, lot-sized shipments by port, and a stock cap with its price. Synthetic data, every number explained.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://resnicoff.dev/replenishment-engine-og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Replenishment Engine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a working tool. Header with tabs, one view at a time, tables and SVG charts on flat panels.
+   Palette: cool paper and ink, one teal accent for emphasis, orange only for forecasts and warnings. */
+:root{
+  --bg:#f4f6f7; --panel:#ffffff; --ink:#14202a; --ink2:#46545f; --ink3:#74828d; --line:#dde2e6;
+  --accent:#0b7a75; --accent-soft:#dcefed; --warn:#b45309; --warn-soft:#fbeedd; --bad:#b42318; --bad-soft:#fbe4e1; --good:#17703f; --good-soft:#dff2e6;
+  --c-hist:#5b6a76; --c-trend:#0b7a75; --c-fc:#c2410c; --c-band:#c2410c;
+  --f-head:'Space Grotesk',Inter,system-ui,sans-serif; --f-body:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1418; --panel:#151d23; --ink:#e8eef2; --ink2:#a9b6c0; --ink3:#7f8d98; --line:#27333c;
+  --accent:#3cc4bb; --accent-soft:#12302e; --warn:#f0a35a; --warn-soft:#3a2a15; --bad:#ff8a7a; --bad-soft:#3d1f1b; --good:#62d08e; --good-soft:#15301f;
+  --c-hist:#93a2ae; --c-trend:#3cc4bb; --c-fc:#f0864a; --c-band:#f0864a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1418; --panel:#151d23; --ink:#e8eef2; --ink2:#a9b6c0; --ink3:#7f8d98; --line:#27333c;
+  --accent:#3cc4bb; --accent-soft:#12302e; --warn:#f0a35a; --warn-soft:#3a2a15; --bad:#ff8a7a; --bad-soft:#3d1f1b; --good:#62d08e; --good-soft:#15301f;
+  --c-hist:#93a2ae; --c-trend:#3cc4bb; --c-fc:#f0864a; --c-band:#f0864a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.wrap{max-width:1200px;margin:0 auto;padding-block:0 48px}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:22px;line-height:1.2}
+h2{font-size:17px;line-height:1.3}
+h3{font-size:14px;line-height:1.3}
+p{margin:0}
+small,.muted{color:var(--ink3)}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;padding-block:22px 0;border-bottom:1px solid var(--line)}
+.brand p{color:var(--ink2);margin-top:2px;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-end}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;color:var(--ink2);font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--ink)}
+.rulesbtn{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin-bottom:6px;font-weight:500}
+.rulesbtn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+
+#rules{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:16px}
+#rules .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 28px}
+#rules fieldset{border:0;padding:0;margin:0;min-width:0}
+#rules legend{font:600 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);padding:0 0 6px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.field label{color:var(--ink2);font-size:13px}
+.field input{width:76px;text-align:right;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.svcgrid{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 6px;align-items:center;font-size:12px;color:var(--ink3)}
+.svcgrid input{width:100%;min-width:0;text-align:right;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.rules-foot{display:flex;gap:12px;align-items:center;margin-top:14px;color:var(--ink2);font-size:13px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#04201e}}
+:root[data-theme="dark"] .btn.primary{color:#04201e}
+
+main{padding-top:22px;display:grid;gap:26px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:10px}
+.sec-head p{color:var(--ink2);max-width:70ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.cols-3-2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+.cols>*,.cols-3-2>*,main>*{min-width:0}
+td.pat{white-space:normal;min-width:150px}
+@media (max-width:860px){.cols,.cols-3-2{grid-template-columns:minmax(0,1fr)}.sticky{position:static}#why{order:-1}}
+
+/* matrix */
+.matrix{display:grid;grid-template-columns:96px repeat(3,minmax(0,1fr));gap:6px}
+.mh{font-size:12px;color:var(--ink2);padding:2px 4px;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.25}
+.mh small{display:block}
+.mr{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.mr b{font:600 18px var(--f-head);color:var(--ink)}
+.cell{border:1px solid var(--line);border-radius:6px;text-align:left;padding:10px;min-height:92px;display:flex;flex-direction:column;gap:1px;
+  background:color-mix(in srgb,var(--accent) calc(var(--a)*100%),var(--panel))}
+.cell b{font:600 24px/1.1 var(--f-head)}
+.cell span{font-size:12px;color:var(--ink2)}
+.cell em{font-style:normal;font-size:12px;color:var(--ink2)}
+.cell[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.cell:hover{border-color:var(--accent)}
+
+/* charts */
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .axis{stroke:var(--ink3);stroke-width:1}
+.chart .tick{fill:var(--ink3);font:11px var(--f-body)}
+.chart .lbl{fill:var(--ink2);font:11px var(--f-body)}
+.chart .lbl-strong{fill:var(--ink);font:600 11px var(--f-body)}
+.chart .hist{fill:none;stroke:var(--c-hist);stroke-width:1.6;stroke-linejoin:round}
+.chart .trend{fill:none;stroke:var(--c-trend);stroke-width:2.2}
+.chart .fit{fill:none;stroke:var(--c-trend);stroke-width:1.2;stroke-dasharray:3 3;opacity:.8}
+.chart .fc{fill:none;stroke:var(--c-fc);stroke-width:2.2}
+.chart .band{fill:var(--c-band);opacity:.14}
+.chart .stock{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+.chart .ss{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:5 4}
+.chart .zero{stroke:var(--bad);stroke-width:1;opacity:.7}
+.chart .surge{fill:var(--warn);opacity:.12}
+.chart .lt{stroke:var(--ink2);stroke-width:2;stroke-linecap:round}
+.chart .lt.moq{stroke:var(--warn)}
+.chart .dot{fill:var(--ink)}
+.chart .cut{stroke:var(--ink3);stroke-dasharray:3 3;stroke-width:1}
+.chart .pareto{fill:none;stroke:var(--accent);stroke-width:2.2}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+
+/* chips and stats */
+.chip{display:inline-block;font-size:11.5px;font-weight:500;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--ink2);background:var(--bg);white-space:nowrap}
+.chip.teal{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.chip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.chip.good{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 22px}
+.stat b{display:block;font:600 22px/1.15 var(--f-head)}
+.stat span{font-size:12.5px;color:var(--ink2)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--ink2);font-size:12px;position:sticky;top:0;background:var(--panel)}
+th button{background:none;border:0;padding:0;font-weight:600;color:inherit;font-size:12px}
+th[aria-sort] button{color:var(--ink)}
+td.r,th.r{text-align:right}
+tbody tr[data-sku]{cursor:pointer}
+tbody tr[data-sku]:hover{background:var(--bg)}
+tbody tr.sel{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tools input[type=search],.tools select,.tools input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+.tools label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:13px}
+.more{display:flex;justify-content:center;padding:12px}
+
+/* explain */
+.why{display:grid;gap:10px;margin-top:12px}
+.why div{border-left:3px solid var(--line);padding-left:10px}
+.why b{display:block;font-size:13px}
+.why p{color:var(--ink2);font-size:13px}
+.sticky{position:sticky;top:12px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-size:13px}
+.kv dt{color:var(--ink2)}
+.kv dd{margin:0;text-align:right}
+.kv .total{font-weight:600;border-top:1px solid var(--line);padding-top:6px}
+.sliders{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:10px}
+.sliders label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2)}
+.sliders input[type=range]{width:220px;max-width:100%;accent-color:var(--accent)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--ink2);margin-top:8px}
+.facts b{color:var(--ink);font-weight:600}
+.note{font-size:12.5px;color:var(--ink3);max-width:80ch}
+.sup{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Replenishment Engine</h1>
+      <p>1,000 synthetic SKUs · 36 months of history · imports from China by sea and Mexico by truck</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Screens">
+      <button class="tab" role="tab" data-tab="segmentation">Segmentation</button>
+      <button class="tab" role="tab" data-tab="sku">SKU detail</button>
+      <button class="tab" role="tab" data-tab="orders">Orders this week</button>
+      <button class="tab" role="tab" data-tab="shipments">Shipments</button>
+      <button class="tab" role="tab" data-tab="strategies">Strategies</button>
+      <button class="tab" role="tab" data-tab="cap">Stock cap</button>
+    </nav>
+    <button class="rulesbtn" id="rulesBtn" aria-expanded="false" aria-controls="rules">Rules and costs</button>
+  </header>
+  <section id="rules" hidden aria-label="Rules and costs"></section>
+  <main id="view"></main>
+  <p class="note" style="margin-top:28px">All data is synthetic, generated with known patterns so the engine can be checked against the truth. Unit costs, lead times, shortage costs, shipping rates and the "current ERP setting" are assumptions, not client data.</p>
+</div>
+
+<script>
+// Replenishment engine: synthetic data, decomposition, segmentation, safety stock, order trigger.
+const Engine = (function () {
+  const WPM = 52 / 12; // weeks per month
+  const N_HIST = 36;
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // history index 0 = Dec 2023 ... 35 = Nov 2026. "Today" is the start of Dec 2026.
+  const cal = (i) => (((11 + i) % 12) + 12) % 12;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function normInv(p) {
+    const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+    const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+    const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+    const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+    const pl=0.02425, ph=1-pl; let q, r;
+    if (p < pl) { q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+    if (p > ph) { q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+    q=p-0.5; r=q*q;
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+
+  const SUPPLIERS = [
+    { id: 'CN-1', origin: 'China', name: 'South China housewares' },
+    { id: 'CN-2', origin: 'China', name: 'East China fitness' },
+    { id: 'CN-3', origin: 'China', name: 'South China electronics' },
+    { id: 'CN-4', origin: 'China', name: 'Zhejiang gifts and toys' },
+    { id: 'CN-5', origin: 'China', name: 'Shandong outdoor' },
+    { id: 'CN-6', origin: 'China', name: 'Shanghai office' },
+    { id: 'CN-7', origin: 'China', name: 'Dongguan plastics' },
+    { id: 'CN-8', origin: 'China', name: 'Fujian garden' },
+    { id: 'MX-1', origin: 'Mexico', name: 'Monterrey metalwork' },
+    { id: 'MX-2', origin: 'Mexico', name: 'Guadalajara home' },
+    { id: 'MX-3', origin: 'Mexico', name: 'Tijuana assembly' },
+    { id: 'MX-4', origin: 'Mexico', name: 'Puebla textiles' }
+  ];
+  const CATS = ['Home', 'Fitness', 'Kitchen', 'Outdoor', 'Office', 'Pet', 'Garden', 'Toys'];
+
+  const PORT = { 'CN-1': 'Shenzhen', 'CN-3': 'Shenzhen', 'CN-7': 'Shenzhen', 'CN-2': 'Ningbo', 'CN-4': 'Ningbo', 'CN-6': 'Shanghai', 'CN-5': 'Qingdao', 'CN-8': 'Xiamen' };
+  const laneOf = (s) => (s.origin === 'China' ? PORT[s.supplier] : s.supplier);
+  function hrand(a, b, c, d) {
+    let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h ^ b, 0xC2B2AE35); h ^= h >>> 16;
+    h = Math.imul(h ^ c, 0x27D4EB2F); h ^= h >>> 15; h = Math.imul(h ^ d, 0x165667B1); h ^= h >>> 13; h = Math.imul(h, 0x85EBCA6B); h ^= h >>> 16;
+    return ((h >>> 0) + 0.5) / 4294967296;
+  }
+  const hnorm = (a, b, c, d) => Math.sqrt(-2 * Math.log(hrand(a, b, c, d * 2))) * Math.cos(2 * Math.PI * hrand(a, b, c, d * 2 + 1));
+
+  function generate(seed, count) {
+    const R = mulberry32(seed || 20261203);
+    const Nrm = () => { let u = 0, v = 0; while (u === 0) u = R(); v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const skus = [];
+    for (let k = 0; k < (count || 1000); k++) {
+      const origin = R() < 0.62 ? 'China' : 'Mexico';
+      const pool = SUPPLIERS.filter((s) => s.origin === origin);
+      const sup = pool[Math.floor(R() * pool.length)];
+      const cost = Math.round(clamp(Math.exp(Math.log(14) + 0.85 * Nrm()), 1.5, 400) * 100) / 100;
+      let base = clamp(Math.exp(Math.log(60) + 1.25 * Nrm()), 4, 4000);
+      const rt = R();
+      let g = 0; if (rt >= 0.62 && rt < 0.85) g = 0.008 + 0.02 * R(); else if (rt >= 0.85) g = -(0.006 + 0.015 * R());
+      const seasonal = R() < 0.42;
+      const amp = seasonal ? 0.25 + 0.55 * R() : 0;
+      let peak = 0;
+      if (seasonal) { const r = R(); peak = r < 0.5 ? (R() < 0.5 ? 10 : 11) : r < 0.8 ? 5 + Math.floor(R() * 3) : Math.floor(R() * 12); }
+      const noiseCv = clamp(Math.exp(Math.log(0.22) + 0.45 * Nrm()), 0.08, 0.9);
+      const intermittent = R() < 0.12;
+      const p = 0.12 + 0.35 * R();
+      if (intermittent) base *= 0.35;
+      const y = [];
+      for (let i = 0; i < N_HIST; i++) {
+        const m = cal(i);
+        const mean = base * Math.pow(1 + g, i) * (1 + amp * Math.cos(2 * Math.PI * (m - peak) / 12));
+        let v;
+        if (intermittent) v = R() < p ? Math.round(mean / p * (0.4 + 1.2 * R())) : 0;
+        else v = Math.max(0, Math.round(mean + Nrm() * Math.sqrt(Math.max(mean, 1) * (1 + noiseCv * noiseCv * mean))));
+        y.push(v);
+      }
+      const L = origin === 'China' ? 8 + 4 * R() : 1.5 + 1.5 * R();
+      const Lsd = origin === 'China' ? 1 + 1.5 * R() : 0.3 + 0.5 * R();
+      const monthlyMean = y.reduce((a, b) => a + b, 0) / y.length;
+      const moqMonths = origin === 'China' ? 1 + 4 * R() : 0.3 + 1.2 * R();
+      let moq = Math.max(12, monthlyMean * moqMonths);
+      moq = moq > 500 ? Math.round(moq / 50) * 50 : Math.round(moq / 10) * 10;
+      skus.push({
+        id: 'SKU-' + String(k + 1).padStart(4, '0'), cat: CATS[Math.floor(R() * CATS.length)],
+        origin, supplier: sup.id, cost, y, L, Lsd, moq, phase: R(),
+        truth: { seasonal: seasonal && !intermittent, trend: !intermittent && Math.abs(g) >= 0.008, intermittent, amp, peak, g, noiseCv }
+      });
+    }
+    // Volume per unit (m3) and shipping lane come from a separate generator so the demand data above does not change.
+    const C = mulberry32(((seed || 20261203) ^ 0x5bd1e995) >>> 0);
+    const Cn = () => { let u = 0; while (u === 0) u = C(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * C()); };
+    skus.forEach((s) => { s.cube = Math.max(0.0002, Math.min(0.06, Math.exp(Math.log(0.0016) + 0.9 * Cn()))); s.lane = laneOf(s); });
+    return skus;
+  }
+
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const mean = (a) => a.length ? sum(a) / a.length : 0;
+  const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(sum(a.map((x) => (x - m) * (x - m))) / (a.length - 1)); };
+  function linfit(xs, ys) {
+    const n = xs.length, mx = mean(xs), my = mean(ys);
+    let sxx = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); }
+    const b = sxx ? sxy / sxx : 0, a = my - b * mx;
+    let sse = 0; for (let i = 0; i < n; i++) sse += (ys[i] - a - b * xs[i]) ** 2;
+    const se = n > 2 && sxx ? Math.sqrt(sse / (n - 2) / sxx) : Infinity;
+    return { a, b, t: se && isFinite(se) ? b / se : 0 };
+  }
+
+  // Metrics that do not depend on the user's rules.
+  function analyze(s) {
+    const y = s.y, n = y.length;
+    const T = new Array(n).fill(NaN);
+    for (let i = 6; i <= n - 7; i++) { let a = 0.5 * y[i - 6] + 0.5 * y[i + 6]; for (let j = i - 5; j <= i + 5; j++) a += y[j]; T[i] = a / 12; }
+    const xs1 = [], ys1 = [], xs2 = [], ys2 = [];
+    for (let i = 6; i < 18; i++) { xs1.push(i); ys1.push(T[i]); }
+    for (let i = n - 18; i < n - 6; i++) { xs2.push(i); ys2.push(T[i]); }
+    const f1 = linfit(xs1, ys1), f2 = linfit(xs2, ys2);
+    for (let i = 0; i < 6; i++) T[i] = Math.max(0, f1.a + f1.b * i);
+    for (let i = n - 6; i < n; i++) T[i] = Math.max(0, f2.a + f2.b * i);
+    const S = new Array(12).fill(0), Tm = new Array(12).fill(0);
+    for (let i = 0; i < n; i++) { S[cal(i)] += y[i]; Tm[cal(i)] += T[i]; }
+    let S12 = S.map((v, m) => (Tm[m] > 0 ? v / Tm[m] : 1));
+    const ms = mean(S12); S12 = S12.map((v) => v / (ms || 1));
+    const fit = y.map((_, i) => T[i] * S12[cal(i)]);
+    const sse = sum(y.map((v, i) => (v - fit[i]) ** 2));
+    const dev = y.map((v, i) => v - T[i]); const md = mean(dev);
+    const sst = sum(dev.map((v) => (v - md) ** 2));
+    const Fs = sst > 0 ? Math.max(0, 1 - (sse / (n - 12)) / (sst / (n - 1))) : 0;
+    const sigS = Math.sqrt(sse / (n - 12));
+    const sigNS = Math.sqrt(sum(dev.map((v) => v * v)) / (n - 1));
+    const nz = y.filter((v) => v > 0);
+    const adi = nz.length ? n / nz.length : Infinity;
+    const cv2 = nz.length > 1 ? (sd(nz) / mean(nz)) ** 2 : 0;
+    const mu = mean(y);
+    s.m = { T, S: S12, fit, Fs, sigS, sigNS, adi, cv2, mean: mu, rawSd: sd(y), rawCV: mu ? sd(y) / mu : 0,
+      annualUnits: sum(y.slice(-12)), annualValue: sum(y.slice(-12)) * s.cost };
+  }
+
+  const DEFAULT_RULES = {
+    abc: { a: 0.80, b: 0.95 }, xyz: { x: 0.30, y: 0.60 },
+    seasonStrength: 0.35, trendPct: 0.008, trendT: 2.5, adi: 1.32,
+    service: { AX: .98, AY: .97, AZ: .95, BX: .97, BY: .95, BZ: .92, CX: .95, CY: .92, CZ: .90 },
+    review: { A: 1, B: 1, C: 1 }, noMoq: true, randomLead: true, maxWindow: 12, shortMult: { A: 1, B: 1, C: 1 }, cap: 0, capital: 0.15, currentWeeks: 3, currentReview: 2, lostMargin: 0.4,
+    rates: { China: { cap: 60, full: 3000, perM3: 90, handling: 60, fixed: 150 }, Mexico: { cap: 80, full: 1800, perM3: 40, handling: 0, fixed: 80 } }
+  };
+
+  function prepare(s, rules) {
+    const m = s.m, n = s.y.length;
+    s.intermittent = m.adi >= rules.adi;
+    s.seasonal = !s.intermittent && m.Fs >= m.Fs * 0 + rules.seasonStrength;
+    // deseasonalised series and trend test
+    const S = s.seasonal ? m.S : new Array(12).fill(1);
+    const ds = s.y.map((v, i) => (S[cal(i)] > 0.3 ? v / S[cal(i)] : v));
+    const fit = linfit(ds.map((_, i) => i), ds);
+    const dsMean = mean(ds);
+    s.trendPct = dsMean ? fit.b / dsMean : 0; s.trendT = fit.t;
+    s.trend = !s.intermittent && Math.abs(s.trendPct) >= rules.trendPct && Math.abs(fit.t) >= rules.trendT ? (fit.b > 0 ? 'up' : 'down') : null;
+    s.sigma = s.intermittent ? m.rawSd : (s.seasonal ? m.sigS : m.sigNS);
+    s.resCV = m.mean ? s.sigma / m.mean : 0;
+    s.xyz = s.resCV <= rules.xyz.x ? 'X' : s.resCV <= rules.xyz.y ? 'Y' : 'Z';
+    s.naiveXyz = m.rawCV <= rules.xyz.x ? 'X' : m.rawCV <= rules.xyz.y ? 'Y' : 'Z';
+    const slope = s.trend ? fit.b : 0;
+    const base = s.intermittent ? mean(s.y.slice(-12)) : mean(ds.slice(-6)) + slope * 2.5;
+    s.fc = { level: Math.max(0, base), slope: s.intermittent ? 0 : slope, S: s.seasonal ? m.S : null };
+    s.dsFit = fit; s.ds = ds;
+  }
+
+  function forecastMonth(s, h) { // h = 1 is the month starting today (Dec 2026); h <= 0 is the past
+    const f = s.fc; const sea = f.S ? f.S[cal(35 + h)] : 1;
+    return Math.max(0, (f.level + f.slope * h) * sea);
+  }
+  const monthOfWeek = (t) => Math.floor(t / WPM) + 1;
+  function forecastWeek(s, t) { return forecastMonth(s, monthOfWeek(t)) / WPM; }
+
+  function classify(skus, rules) {
+    for (const s of skus) prepare(s, rules);
+    const order = skus.slice().sort((a, b) => b.m.annualValue - a.m.annualValue);
+    const total = sum(order.map((s) => s.m.annualValue));
+    let cum = 0;
+    order.forEach((s, i) => {
+      const before = cum / total; cum += s.m.annualValue;
+      s.rank = i + 1; s.cumShare = cum / total;
+      s.abc = before < rules.abc.a ? 'A' : before < rules.abc.b ? 'B' : 'C';
+    });
+    for (const s of skus) policy(s, rules);
+    return { total, order };
+  }
+
+  function policy(s, rules) {
+    s.cell = s.abc + s.xyz;
+    s.R = rules.review[s.abc];
+    s.Lw = Math.max(1, Math.round(s.L));
+    // z from costs: add buffer until holding one more unit for a year costs as much as the shortage it avoids
+    const mult = (rules.shortMult && rules.shortMult[s.abc]) || 1, zr = rules.zRate || rules.capital;
+    s.P = Math.min(0.5, Math.max(0.0005, zr * s.R / (52 * rules.lostMargin * mult)));
+    s.sl = 1 - s.P; s.z = s.P >= 0.5 ? 0 : normInv(s.sl);
+    s.Rss = (rules.laneR && rules.laneR[s.lane]) || s.R;
+    const win = Math.ceil(s.L + s.Rss);
+    let d = 0; for (let t = 0; t < win; t++) d += forecastWeek(s, t); d /= win;
+    s.dW = d; s.sigW = s.sigma / Math.sqrt(WPM);
+    s.ssParts = { varDemand: (s.L + s.Rss) * s.sigW * s.sigW, varLead: d * d * s.Lsd * s.Lsd };
+    s.ss = s.z * Math.sqrt(s.ssParts.varDemand + s.ssParts.varLead);
+    s.avgWeekly = s.m.annualUnits / 52;
+    s.ssCurrent = rules.currentWeeks * s.avgWeekly;
+  }
+
+  // Weekly simulation. The engine plans with the forecast; the world follows opts.
+  function simulate(s, rules, opts) {
+    opts = opts || {};
+    const surprise = opts.surprise || 0, sFrom = opts.surpriseFrom == null ? 4 : opts.surpriseFrom, sTo = opts.surpriseTo == null ? 16 : opts.surpriseTo;
+    const slip = opts.slip || 0, H = opts.horizon || 26;
+    const Lw = s.Lw, R = opts.R || s.R, SS = opts.ss != null ? opts.ss : s.ss;
+    const W0 = R * Math.ceil(2 * (Lw + R) / R);
+    const off = Math.floor((((s.phase || 0) * 997) % 1) * R);
+    const MOQ = rules.noMoq ? 0 : s.moq;
+    let onHand = SS + (s.phase || 0) * MOQ; for (let t = -W0; t < -W0 + Lw + R; t++) onHand += forecastWeek(s, t);
+    const open = []; const orders = []; const rows = [];
+    let backlog = 0, demandTot = 0;
+    for (let t = -W0; t < H; t++) {
+      for (let i = open.length - 1; i >= 0; i--) if (open[i].arrive === t) { onHand += open[i].qty; open[i].received = true; open.splice(i, 1); }
+      if ((t + W0 + off) % R === 0) {
+        const end = t + R + Lw - 1;
+        let proj = onHand;
+        for (const o of open) if ((o.planArrive != null ? o.planArrive : o.arrive) <= end) proj += o.qty;
+        for (let u = t; u <= end; u++) proj -= forecastWeek(s, u);
+        const need = SS - proj;
+        if (need > 0.5) {
+          const Q = Math.max(Math.ceil(need), MOQ);
+          const o = { t, qty: Q, need: Math.ceil(need), arrive: t + (opts.noise && rules.randomLead && s.Lsd ? Math.max(1, Math.round(s.L + s.Lsd * hnorm(opts.noise.seed, opts.noise.k, opts.noise.run, 5000 + t))) : Lw) + (t >= (opts.slipFrom || 0) ? slip : 0), planArrive: t + Lw + (t >= (opts.slipFrom || 0) ? slip : 0), proj, ss: SS, moqBinding: Q > Math.ceil(need) + 0.5 };
+          if (o.moqBinding) {
+            const excess = Q - Math.ceil(need);
+            const dW = Math.max(s.dW, 0.01);
+            const tNeed = Math.ceil(need) / dW, tEx = excess / dW;
+            o.excess = excess; o.premium = excess * s.cost * rules.capital * (tNeed + tEx / 2) / 52;
+          }
+          open.push(o); orders.push(o);
+        }
+      }
+      const dem = opts.noise ? Math.max(0, forecastWeek(s, t) + s.sigW * hnorm(opts.noise.seed, opts.noise.k, opts.noise.run, t)) : forecastWeek(s, t) * (1 + (t >= sFrom && t < sTo ? surprise : 0));
+      onHand -= dem;
+      if (t >= 0) { rows.push({ t, onHand, dem }); demandTot += dem; }
+      if (onHand < 0) { if (t >= 0) backlog += Math.min(dem, -onHand); }
+      if (t >= 0) rows[rows.length - 1].pipe = open.reduce((a, o) => a + o.qty, 0);
+    }
+    return { rows, orders: orders.filter((o) => o.t >= 0), inTransit: orders.filter((o) => o.t < 0 && o.arrive >= 0), W0, fill: demandTot ? 1 - backlog / demandTot : 1, backlog };
+  }
+
+  function todayOrder(s, rules) {
+    const r = simulate(s, rules, { horizon: 1 });
+    return r.orders.find((o) => o.t === 0) || null;
+  }
+
+
+  // ---------- shipping ----------
+  // Freight for one shipment: fixed fee + handling per vendor + full containers + the remainder at the cheaper of per-m3 or one more container.
+  function freightCost(vol, nV, r) {
+    if (vol <= 0) return 0;
+    const n = Math.floor(vol / r.cap), rem = vol - n * r.cap;
+    return r.fixed + r.handling * nV + n * r.full + (rem > 1e-9 ? Math.min(r.perM3 * rem, r.full) : 0);
+  }
+
+  // This week's shipment options per lane. entries: [{ s, orders }] from a 5-week deterministic simulation.
+  function lanePlan(entries, rules) {
+    const lanes = {};
+    for (const e of entries) {
+      const s = e.s, L = lanes[s.lane] || (lanes[s.lane] = { lane: s.lane, origin: s.origin, today: [], ahead: [] });
+      for (const o of e.orders) {
+        const rec = { s, o, vol: o.qty * s.cube, val: o.qty * s.cost };
+        if (o.t === 0) L.today.push(rec); else if (o.t <= 4) L.ahead.push(rec);
+      }
+    }
+    const out = [];
+    for (const L of Object.values(lanes)) {
+      const r = rules.rates[L.origin];
+      const vol = sum(L.today.map((x) => x.vol));
+      const bySup = {}; L.today.forEach((x) => { bySup[x.s.supplier] = (bySup[x.s.supplier] || 0) + x.vol; });
+      const nV = Object.keys(bySup).length;
+      const row = { lane: L.lane, origin: L.origin, skus: L.today.length, vendors: nV, vol, cap: r.cap, aheadVol: sum(L.ahead.map((x) => x.vol)), aheadSkus: L.ahead.length, val: sum(L.today.map((x) => x.val)) };
+      if (!L.today.length) { Object.assign(row, { A: 0, B: 0, C: 0, pulledSkus: 0, pulledVol: 0, capital: 0, avoided: 0, rec: '-', net: 0, effective: 0, pulled: [] }); out.push(row); continue; }
+      row.A = Object.values(bySup).reduce((a, v) => a + freightCost(v, 1, r), 0);
+      row.B = freightCost(vol, nV, r);
+      let cur = vol, sups = new Set(Object.keys(bySup)); const pulled = []; let capital = 0;
+      const cands = L.ahead.slice().sort((a, b) => a.o.t - b.o.t || b.vol - a.vol);
+      for (const c of cands) {
+        const ex = c.val * rules.capital * c.o.t / 52, s2 = new Set(sups); s2.add(c.s.supplier);
+        const dF = freightCost(cur + c.vol, s2.size, r) - freightCost(cur, sups.size, r);
+        if (dF + ex < Math.min(r.perM3, r.full / r.cap) * c.vol) { cur += c.vol; sups = s2; pulled.push(c); capital += ex; }
+      }
+      row.C = freightCost(cur, sups.size, r); row.pulledSkus = pulled.length; row.pulledVol = cur - vol; row.capital = capital;
+      row.avoided = sum(pulled.map((c) => Math.min(r.perM3, r.full / r.cap) * c.vol)); row.pulled = pulled;
+      row.effective = row.C + capital - row.avoided; row.net = row.B - row.effective;
+      row.rec = pulled.length && row.net > 0 ? 'C' : 'B';
+      out.push(row);
+    }
+    return out.sort((a, b) => b.vol - a.vol);
+  }
+
+
+  // Dynamic programme per lane. Orders are what the weekly policy would buy; a shipment in week i can carry any order due in weeks i..j-1
+  // (bought early, so it is held longer). Cost of a shipment = freight (cheaper of LCL and full box) + capital of the early purchase.
+  function lotSize(lanes, rules, H) {
+    let freight = 0, capital = 0, shipments = 0; const plans = {};
+    for (const ln in lanes) {
+      const list = lanes[ln], r = rules.rates[list[0].s.origin], maxW = rules.maxWindow || 12;
+      const byW = []; for (let w = 0; w < H; w++) byW.push([]);
+      list.forEach((o) => { if (o.t >= 0 && o.t < H) byW[o.t].push(o); });
+      const zr = rules.zRate || rules.capital;
+      const win = (i, j) => { let V = 0, hold = 0, holdT = 0; const sup = new Set(); for (let w = i; w < j; w++) for (const o of byW[w]) { V += o.vol; sup.add(o.s.supplier); hold += o.val * (w - i) * zr / 52; holdT += o.val * (w - i) * rules.capital / 52; } return { V, n: sup.size, hold, holdT, fr: V > 0 ? freightCost(V, sup.size, r) : 0 }; };
+      const f = new Array(H + 1).fill(Infinity), from = new Array(H + 1).fill(-1); f[0] = 0;
+      for (let j = 1; j <= H; j++) for (let i = Math.max(0, j - maxW); i < j; i++) { const w = win(i, j), c = f[i] + w.fr + w.hold; if (c < f[j]) { f[j] = c; from[j] = i; } }
+      const ships = []; for (let j = H; j > 0; j = from[j]) { const i = from[j], w = win(i, j); if (w.V > 0) { freight += w.fr; capital += w.holdT; shipments++; ships.push({ i, j, V: w.V, fr: w.fr, hold: w.holdT }); } }
+      plans[ln] = ships.reverse();
+    }
+    return { freight, capital, shipments, plans };
+  }
+
+
+  // ---------- capital cap ----------
+  function peakStock(skus, rules, H) {
+    H = H || 52; const tot = new Array(H).fill(0);
+    for (const s of skus) { const r = simulate(s, rules, { horizon: H }); r.rows.forEach((x, i) => { tot[i] += s.cost * (Math.max(0, x.onHand) + x.pipe); }); }
+    return Math.max.apply(null, tot);
+  }
+  function peakAt(skus, rules, rate) { const r2 = Object.assign({}, rules, { zRate: rate }); skus.forEach((s) => policy(s, r2)); return peakStock(skus, r2); }
+  // Finds the price of capital that makes peak (stock on hand + in transit) fit under cap.
+  function solveCap(skus, rules, cap) {
+    const base = rules.capital, free = peakAt(skus, rules, base), floor = peakAt(skus, rules, 1e4);
+    if (!(cap > 0) || cap >= free) return { rate: base, free, floor, peak: free, feasible: true, binding: false };
+    if (cap <= floor) return { rate: 1e4, free, floor, peak: floor, feasible: false, binding: true };
+    let lo = base, hi = 60, pk = free;
+    for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; pk = peakAt(skus, rules, mid); if (pk > cap) lo = mid; else hi = mid; }
+    const rate = hi; pk = peakAt(skus, rules, rate);
+    return { rate, free, floor, peak: pk, feasible: true, binding: true };
+  }
+
+  // ---------- strategy comparison (Monte Carlo, same random demand for every strategy) ----------
+  function runStrategies(skus, rules, runs, H) {
+    runs = runs || 5; H = H || 26; const SEED = 777;
+    const names = ['current', 'engine', 'port', 'lot'];
+    const acc = {}; names.forEach((n) => { acc[n] = { inv: 0, pipe: 0, shortUnits: 0, demand: 0, freight: 0, extraCap: 0, shipments: 0, orders: 0 }; });
+    for (let run = 0; run < runs; run++) {
+      const ordersBy = { current: [], engine: [] };
+      skus.forEach((s, k) => {
+        const noise = { seed: SEED, k, run };
+        [['current', { ss: s.ssCurrent, R: rules.currentReview }], ['engine', {}]].forEach((pp) => {
+          const r = simulate(s, rules, Object.assign({ noise, horizon: H }, pp[1]));
+          const a = acc[pp[0]];
+          a.inv += s.cost * mean(r.rows.map((x) => Math.max(0, x.onHand)));
+          a.pipe += s.cost * mean(r.rows.map((x) => x.pipe));
+          a.shortUnits += r.backlog * s.cost; a.demand += sum(r.rows.map((x) => x.dem)) * s.cost;
+          r.orders.forEach((o) => ordersBy[pp[0]].push({ s, t: o.t, qty: o.qty, vol: o.qty * s.cube, val: o.qty * s.cost }));
+          a.orders += r.orders.length;
+        });
+      });
+      const batchCost = (orders, keyFn) => {
+        const g = {}; orders.forEach((o) => { const k = keyFn(o); (g[k] = g[k] || []).push(o); });
+        let f = 0, n = 0; for (const k in g) { const arr = g[k], r = rules.rates[arr[0].s.origin]; f += freightCost(sum(arr.map((o) => o.vol)), new Set(arr.map((o) => o.s.supplier)).size, r); n++; }
+        return { f, n };
+      };
+      const bySup = (o) => o.s.supplier + '|' + o.t, byLane = (o) => o.s.lane + '|' + o.t;
+      let b = batchCost(ordersBy.current, bySup); acc.current.freight += b.f; acc.current.shipments += b.n;
+      b = batchCost(ordersBy.engine, bySup); acc.engine.freight += b.f; acc.engine.shipments += b.n;
+      b = batchCost(ordersBy.engine, byLane); acc.port.freight += b.f; acc.port.shipments += b.n;
+      // lot: per lane, choose the shipment weeks that minimise freight (LCL or full box) + capital of buying early
+      const lanes = {}; ordersBy.engine.forEach((o) => { (lanes[o.s.lane] = lanes[o.s.lane] || []).push(o); });
+      const lot = lotSize(lanes, rules, H);
+      acc.lot.freight += lot.freight; acc.lot.shipments += lot.shipments; acc.lot.extraCap += lot.capital;
+    }
+    const res = {};
+    names.forEach((n) => {
+      const a = acc[n], src = n === 'current' ? acc.current : acc.engine;
+      const inv = src.inv / runs, pipe = src.pipe / runs, shortV = src.shortUnits / runs, dem = src.demand / runs;
+      const capital = rules.capital * (inv + pipe) * H / 52 + a.extraCap / runs;
+      const freight = a.freight / runs, shortage = shortV * rules.lostMargin;
+      res[n] = { inv, pipe, fill: dem ? 1 - shortV / dem : 1, capital, freight, shortage, total: capital + freight + shortage, shipments: a.shipments / runs, orders: src.orders / runs };
+    });
+    return res;
+  }
+
+  return { freightCost, lanePlan, lotSize, peakStock, solveCap, runStrategies, generate, analyze, classify, prepare, policy, simulate, todayOrder, forecastMonth, forecastWeek, normInv,
+    DEFAULT_RULES, SUPPLIERS, MONTHS, cal, WPM, N_HIST, mean, sd, sum };
+})();
+
+
+</script>
+<script>
+const E = Engine;
+const $ = (s, el) => (el || document).querySelector(s);
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const n0 = (v) => nf.format(Math.round(v));
+const n1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const n2 = (v) => v.toFixed(2);
+const money = (v) => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e6 ? s + '$' + (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? s + '$' + Math.round(a / 1e3) + 'K' : a >= 1e3 ? s + '$' + (a / 1e3).toFixed(1) + 'K' : s + '$' + Math.round(a); };
+const pc = (v, d) => (v * 100).toFixed(d || 0) + '%';
+const MON = E.MONTHS;
+const HIST_LABEL = (i) => MON[E.cal(i)] + ' ' + String(2023 + Math.floor((i + 11) / 12)).slice(2);
+
+let skus, rules, info, today = [], plan = [], pulledRows = [], byId = {}, stratCache = { key: '', res: null };
+const ui = { view: 'segmentation', cell: null, q: '', sort: 'annualValue', dir: -1, shown: 40, sel: null, surprise: 0, slip: 0,
+  of: { origin: 'All', abc: 'All', moq: false, sort: 'value' } };
+
+let capRes = null, capCache = { key: '', pts: null };
+function runPlan() {
+  today = []; const lanes = {}, H = rules.maxWindow || 12;
+  for (const s of skus) {
+    const orders = E.simulate(s, rules, { horizon: H }).orders;
+    orders.forEach((o) => (lanes[s.lane] = lanes[s.lane] || []).push({ s, o, t: o.t, qty: o.qty, vol: o.qty * s.cube, val: o.qty * s.cost }));
+    const o = orders.find((x) => x.t === 0); if (o) today.push({ s, o, val: o.qty * s.cost });
+  }
+  const lot = E.lotSize(lanes, rules, H); buildPlan(lanes, lot, H); return lot;
+}
+function recompute() {
+  delete rules.zRate; delete rules.laneR;
+  info = E.classify(skus, rules);
+  // pass 1: the calendar with the cost-based z, to learn each lane's shipping interval
+  let lot = runPlan(); const H = rules.maxWindow || 12, laneR = {};
+  for (const ln in lot.plans) if (lot.plans[ln].length) laneR[ln] = Math.max(1, H / lot.plans[ln].length);
+  rules.laneR = laneR;
+  // the cap: find the price of capital that makes peak stock + transit fit
+  capRes = E.solveCap(skus, rules, rules.cap || 0);
+  if (capRes.binding) rules.zRate = capRes.rate; else delete rules.zRate;
+  skus.forEach((s) => E.policy(s, rules));
+  runPlan();
+  if (!ui.sel || !byId[ui.sel]) ui.sel = (skus.find((s) => s.abc === 'A' && s.seasonal && s.trend) || skus[0]).id;
+}
+
+const s0P = (a) => { const s = skus.find((x) => x.abc === a); return s ? s.P : 0; };
+
+/* ---------- chart helpers ---------- */
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function chart(o) {
+  const W = o.w || 720, H = o.h || 240, ml = o.ml || 46, mr = o.mr || 10, mt = o.mt || 10, mb = o.mb || 26;
+  const X = (v) => ml + (v - o.x[0]) / (o.x[1] - o.x[0]) * (W - ml - mr);
+  const Y = (v) => H - mb - (v - o.y[0]) / (o.y[1] - o.y[0]) * (H - mt - mb);
+  let g = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.label || '') + '">';
+  (o.yt || []).forEach((t) => { g += '<line class="grid" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t[0]) + '" y2="' + Y(t[0]) + '"/><text class="tick" x="' + (ml - 6) + '" y="' + (Y(t[0]) + 4) + '" text-anchor="end">' + t[1] + '</text>'; });
+  (o.xt || []).forEach((t) => { g += '<text class="tick" x="' + X(t[0]) + '" y="' + (H - 8) + '" text-anchor="' + (t[2] || 'middle') + '">' + t[1] + '</text>'; });
+  g += '<line class="axis" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(o.y[0]) + '" y2="' + Y(o.y[0]) + '"/>';
+  (o.layers || []).forEach((L) => { g += L(X, Y); });
+  return g + '</svg>';
+}
+const path = (pts, X, Y) => 'M' + pts.map((p) => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L');
+const line = (pts, cls) => (X, Y) => '<path class="' + cls + '" d="' + path(pts, X, Y) + '"/>';
+const band = (up, lo, cls) => (X, Y) => '<path class="' + cls + '" d="' + path(up, X, Y) + 'L' + lo.slice().reverse().map((p) => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L') + 'Z"/>';
+const txt = (x, y, s, cls, anchor) => (X, Y) => '<text class="' + (cls || 'lbl') + '" x="' + X(x) + '" y="' + Y(y) + '" text-anchor="' + (anchor || 'start') + '">' + s + '</text>';
+function yticks(max, n, fmt) { const out = []; for (let i = 0; i <= n; i++) { const v = max * i / n; out.push([v, (fmt || n0)(v)]); } return out; }
+
+/* ---------- chips ---------- */
+function peakMonth(s) { let b = 0; s.m.S.forEach((v, i) => { if (v > s.m.S[b]) b = i; }); return b; }
+function tagChips(s) {
+  let h = '';
+  if (s.seasonal) h += '<span class="chip teal">Seasonal · peak ' + MON[peakMonth(s)] + '</span> ';
+  if (s.trend === 'up') h += '<span class="chip good">Growing ' + pc(s.trendPct, 1) + '/mo</span> ';
+  if (s.trend === 'down') h += '<span class="chip bad">Declining ' + pc(s.trendPct, 1) + '/mo</span> ';
+  if (s.intermittent) h += '<span class="chip warn">Intermittent</span> ';
+  return h || '<span class="chip">Steady</span>';
+}
+
+/* ---------- Segmentation ---------- */
+function stats() {
+  const t = info.total;
+  const cells = {}; for (const a of 'ABC') for (const x of 'XYZ') cells[a + x] = { n: 0, v: 0 };
+  let seas = 0, up = 0, down = 0, inter = 0, moved = 0;
+  skus.forEach((s) => { const c = cells[s.cell]; c.n++; c.v += s.m.annualValue; if (s.seasonal) seas++; if (s.trend === 'up') up++; if (s.trend === 'down') down++; if (s.intermittent) inter++; if (s.xyz !== s.naiveXyz) moved++; });
+  const conf = (flag, truth) => { let tp = 0, fp = 0, fn = 0, tr = 0; skus.forEach((s) => { const p = flag(s), q = truth(s); if (q) tr++; if (p && q) tp++; else if (p && !q) fp++; else if (!p && q) fn++; }); return { tr, tp, fp, fn }; };
+  const gt = { Seasonal: conf((s) => s.seasonal, (s) => s.truth.seasonal), 'Trend (up or down)': conf((s) => !!s.trend, (s) => s.truth.trend), Intermittent: conf((s) => s.intermittent, (s) => s.truth.intermittent) };
+  const org = {}; ['China', 'Mexico'].forEach((o) => { org[o] = { n: 0, rec: 0, cur: 0, under: 0, over: 0 }; });
+  skus.forEach((s) => { const g = org[s.origin]; g.n++; g.rec += s.ss * s.cost; g.cur += s.ssCurrent * s.cost; if (s.ssCurrent < s.ss * 0.9) g.under++; else if (s.ssCurrent > s.ss * 1.1) g.over++; });
+  return { t, cells, seas, up, down, inter, moved, gt, org };
+}
+
+function paretoChart() {
+  const ord = info.order, n = ord.length;
+  const pts = []; for (let i = 0; i < n; i += 5) pts.push([(i + 1) / n * 100, ord[i].cumShare * 100]); pts.push([100, 100]);
+  const nA = ord.filter((s) => s.abc === 'A').length, nB = ord.filter((s) => s.abc === 'B').length;
+  const xa = nA / n * 100, xb = (nA + nB) / n * 100;
+  return chart({ w: 520, h: 230, ml: 40, x: [0, 100], y: [0, 100], label: 'Cumulative share of annual value by SKU rank',
+    yt: [0, 25, 50, 75, 100].map((v) => [v, v + '%']), xt: [[0, '0%', 'start'], [25, '25%'], [50, '50%'], [75, '75%'], [100, 'of SKUs', 'end']],
+    layers: [
+      (X, Y) => '<line class="cut" x1="' + X(xa) + '" x2="' + X(xa) + '" y1="' + Y(0) + '" y2="' + Y(rules.abc.a * 100) + '"/><line class="cut" x1="' + X(0) + '" x2="' + X(xa) + '" y1="' + Y(rules.abc.a * 100) + '" y2="' + Y(rules.abc.a * 100) + '"/>',
+      (X, Y) => '<line class="cut" x1="' + X(xb) + '" x2="' + X(xb) + '" y1="' + Y(0) + '" y2="' + Y(rules.abc.b * 100) + '"/>',
+      line(pts, 'pareto'),
+      txt(xa + 2, 30, 'A: ' + n0(nA) + ' SKUs (' + pc(nA / n) + ') carry ' + pc(rules.abc.a) + ' of value', 'lbl-strong'),
+      txt(xb + 2, 12, 'B: ' + n0(nB), 'lbl')
+    ] });
+}
+
+function matrixHtml(S) {
+  const maxShare = Math.max.apply(null, Object.values(S.cells).map((c) => c.v / S.t));
+  const xl = { X: ['X · predictable', 'residual CV ≤ ' + rules.xyz.x], Y: ['Y · variable', '≤ ' + rules.xyz.y], Z: ['Z · erratic', '> ' + rules.xyz.y] };
+  const al = { A: 'top ' + pc(rules.abc.a) + ' of value', B: 'next ' + pc(rules.abc.b - rules.abc.a), C: 'last ' + pc(1 - rules.abc.b) };
+  let h = '<div class="matrix"><div class="mh"></div>';
+  for (const x of 'XYZ') h += '<div class="mh"><b>' + xl[x][0] + '</b><small>' + xl[x][1] + '</small></div>';
+  for (const a of 'ABC') {
+    h += '<div class="mr"><b>' + a + '</b><small>' + al[a] + '</small></div>';
+    for (const x of 'XYZ') {
+      const c = S.cells[a + x], share = c.v / S.t, al2 = 0.05 + 0.30 * (maxShare ? share / maxShare : 0);
+      h += '<button class="cell" data-cell="' + a + x + '" aria-pressed="' + (ui.cell === a + x) + '" style="--a:' + al2.toFixed(2) + '"><b class="num">' + n0(c.n) + '</b><span>' + pc(share, 1) + ' of value</span><em>' + pc(1 - s0P(a), 1) + ' cover</em></button>';
+    }
+  }
+  return h + '</div>';
+}
+
+function filtered() {
+  const q = ui.q.trim().toLowerCase();
+  let rows = skus.filter((s) => (!ui.cell || s.cell === ui.cell) && (!q || (s.id + ' ' + s.cat + ' ' + s.origin + ' ' + s.supplier + ' ' + s.cell).toLowerCase().indexOf(q) >= 0));
+  const key = { annualValue: (s) => s.m.annualValue, resCV: (s) => s.resCV, Fs: (s) => s.m.Fs, trendPct: (s) => s.trendPct, id: (s) => s.id }[ui.sort];
+  rows.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * ui.dir; });
+  return rows;
+}
+function tableHtml() {
+  const rows = filtered(), cols = [['id', 'SKU'], [null, 'Class'], [null, 'Patterns'], ['annualValue', 'Annual value'], ['resCV', 'Residual CV'], ['Fs', 'Seasonality'], ['trendPct', 'Trend']];
+  let h = '<div class="tw"><table><thead><tr>';
+  cols.forEach((c, i) => { const right = i >= 3; h += '<th class="' + (right ? 'r' : '') + '"' + (c[0] === ui.sort ? ' aria-sort="' + (ui.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '>' + (c[0] ? '<button data-sort="' + c[0] + '">' + c[1] + (c[0] === ui.sort ? (ui.dir > 0 ? ' ↑' : ' ↓') : '') + '</button>' : c[1]) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.slice(0, ui.shown).forEach((s) => {
+    h += '<tr data-sku="' + s.id + '" class="' + (s.id === ui.sel ? 'sel' : '') + '"><td><b>' + s.id + '</b> <small>' + s.cat + ' · ' + s.origin + '</small></td><td><b>' + s.cell + '</b></td><td class="pat">' + tagChips(s) + '</td><td class="r num">' + money(s.m.annualValue) + '</td><td class="r num">' + n2(s.resCV) + '</td><td class="r num">' + n2(s.m.Fs) + '</td><td class="r num">' + (s.trend ? (s.trendPct > 0 ? '+' : '') + pc(s.trendPct, 1) : '–') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  if (rows.length > ui.shown) h += '<div class="more"><button class="btn" data-more="1">Show 60 more (' + n0(rows.length - ui.shown) + ' left)</button></div>';
+  if (!rows.length) h += '<p class="note" style="padding:12px">No SKU matches this filter.</p>';
+  return '<p class="note" style="margin-bottom:8px">' + n0(rows.length) + ' SKUs' + (ui.cell ? ' in ' + ui.cell : '') + '. Click a row to see why the engine classified it that way.</p>' + h;
+}
+
+function miniDecomp(s) {
+  const y = s.y, T = s.m.T, mx = niceMax(Math.max.apply(null, y) * 1.05);
+  const pts = (arr) => arr.map((v, i) => [i, v]);
+  return chart({ w: 460, h: 190, ml: 38, x: [0, 35], y: [0, mx], label: 'History, trend and seasonal fit for ' + s.id,
+    yt: yticks(mx, 3), xt: [[0, 'Dec 23', 'start'], [12, 'Dec 24'], [24, 'Dec 25'], [35, 'Nov 26', 'end']],
+    layers: [line(pts(y), 'hist'), line(pts(s.m.fit), 'fit'), line(pts(T), 'trend')] }) +
+    '<div class="legend"><span><i style="border-color:var(--c-hist)"></i>Monthly units</span><span><i style="border-color:var(--c-trend)"></i>Trend</span><span><i style="border-color:var(--c-trend);border-top-style:dashed"></i>Trend × seasonal index</span></div>';
+}
+
+function explainHtml(s) {
+  const m = s.m, total = info.total;
+  const prevCum = s.cumShare - m.annualValue / total;
+  const abcWhy = 'Ranks #' + n0(s.rank) + ' of ' + n0(skus.length) + ' by annual value (' + money(m.annualValue) + '). The SKUs ranked above it hold ' + pc(prevCum, 1) + ' of all value, which falls in the ' + s.abc + ' band (' +
+    (s.abc === 'A' ? 'under ' + pc(rules.abc.a) : s.abc === 'B' ? pc(rules.abc.a) + ' to ' + pc(rules.abc.b) : 'above ' + pc(rules.abc.b)) + ').';
+  const lim = s.xyz === 'X' ? 'at or below ' + rules.xyz.x : s.xyz === 'Y' ? 'between ' + rules.xyz.x + ' and ' + rules.xyz.y : 'above ' + rules.xyz.y;
+  let xyzWhy = 'After removing ' + (s.seasonal ? 'trend and seasonality' : 'the trend') + ', the leftover variability is ' + n2(s.resCV) + ' (standard deviation ÷ average), ' + lim + ', so it is ' + s.xyz + '.';
+  if (s.intermittent) xyzWhy = 'It sells in only ' + s.y.filter((v) => v > 0).length + ' of 36 months, so trend and seasonality cannot be separated from the gaps. Raw variability is used: ' + n2(s.resCV) + ', so it is ' + s.xyz + '.';
+  if (s.xyz !== s.naiveXyz && !s.intermittent) xyzWhy += ' Using raw variability (' + n2(m.rawCV) + ') instead would have called it ' + s.naiveXyz + ' and given it the wrong policy.';
+  const seaWhy = s.intermittent ? 'Not tested: too many months without sales.' : s.seasonal ? 'Seasonal strength ' + n2(m.Fs) + ' is above the ' + rules.seasonStrength + ' threshold. Peak in ' + MON[peakMonth(s)] + ', at ' + n2(m.S[peakMonth(s)]) + '× the trend level.' : 'Seasonal strength ' + n2(m.Fs) + ' is below the ' + rules.seasonStrength + ' threshold, so it is treated as non-seasonal.';
+  const trWhy = s.intermittent ? 'Not tested.' : s.trend ? 'Slope ' + (s.trendPct > 0 ? '+' : '') + pc(s.trendPct, 1) + ' per month (t = ' + n1(s.trendT) + '), clearing the ' + pc(rules.trendPct, 1) + ' and t ≥ ' + rules.trendT + ' tests.' : 'Slope ' + (s.trendPct > 0 ? '+' : '') + pc(s.trendPct, 1) + ' per month (t = ' + n1(s.trendT) + ') does not clear the ' + pc(rules.trendPct, 1) + ' and t ≥ ' + rules.trendT + ' tests, so no trend is assumed.';
+  const z = s.z;
+  return '<div class="panel sticky"><div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline"><h2>' + s.id + '</h2><span class="muted">' + s.cat + ' · ' + s.origin + ' · ' + s.supplier + '</span></div>' +
+    '<div style="margin:6px 0 10px">' + tagChips(s) + '</div>' + miniDecomp(s) +
+    '<div class="why"><div><b>Why ' + s.abc + '</b><p>' + abcWhy + '</p></div><div><b>Why ' + s.xyz + '</b><p>' + xyzWhy + '</p></div><div><b>Seasonality</b><p>' + seaWhy + '</p></div><div><b>Trend</b><p>' + trWhy + '</p></div>' +
+    '<div><b>Resulting policy</b><p>Stockout chance per order cycle ' + pc(s.P, 2) + ' (z = ' + n2(z) + '), ordered weekly, its lane ships about every ' + n1(s.Rss) + ' week' + (s.Rss > 1 ? 's' : '') + ', lead time ' + n1(s.L) + ' ± ' + n1(s.Lsd) + ' weeks. Safety stock ' + n0(s.ss) + ' units (' + money(s.ss * s.cost) + ').</p></div></div>' +
+    '<p style="margin-top:12px"><button class="btn primary" data-open="' + s.id + '">Open SKU detail</button></p></div>';
+}
+
+function viewSeg() {
+  const S = stats();
+  const g = Object.keys(S.gt).map((k) => { const c = S.gt[k]; return '<tr><td>' + k + '</td><td class="r num">' + n0(c.tr) + '</td><td class="r num">' + n0(c.tp + c.fp) + '</td><td class="r num">' + n0(c.tp) + '</td><td class="r num">' + n0(c.fn) + '</td><td class="r num">' + n0(c.fp) + '</td></tr>'; }).join('');
+  const orows = ['China', 'Mexico'].map((o) => { const x = S.org[o]; return '<tr><td>' + o + '</td><td class="r num">' + n0(x.n) + '</td><td class="r num">' + money(x.cur) + '</td><td class="r num">' + money(x.rec) + '</td><td class="r num">' + n0(x.under) + '</td><td class="r num">' + n0(x.over) + '</td></tr>'; }).join('');
+  const tot = { cur: S.org.China.cur + S.org.Mexico.cur, rec: S.org.China.rec + S.org.Mexico.rec };
+  return '<section><div class="sec-head"><h2>How the engine segmented the catalog</h2><p>Each SKU is classified twice. ABC ranks it by annual value. XYZ measures how unpredictable demand is <em>after</em> removing trend and seasonality, so a seasonal product is not mistaken for an erratic one.</p></div>' +
+    '<div class="cols"><div class="panel">' + matrixHtml(S) + '<p class="note" style="margin-top:10px">Cell shade shows share of annual value. Click a cell to filter the table below.</p></div>' +
+    '<div class="panel"><h3 style="margin-bottom:6px">Where the value sits</h3>' + paretoChart() + '</div></div></section>' +
+    '<section><div class="stats panel">' +
+    '<div class="stat"><b class="num">' + n0(S.seas) + '</b><span>seasonal SKUs</span></div>' +
+    '<div class="stat"><b class="num">' + n0(S.up) + ' / ' + n0(S.down) + '</b><span>growing / declining</span></div>' +
+    '<div class="stat"><b class="num">' + n0(S.inter) + '</b><span>intermittent (long gaps with no sales)</span></div>' +
+    '<div class="stat"><b class="num">' + n0(S.moved) + '</b><span>SKUs that raw variability would put in the wrong XYZ class</span></div></div></section>' +
+    '<section><div class="sec-head"><h2>Current setting vs recommended safety stock</h2><p>The current setting is assumed: the same ' + rules.currentWeeks + ' weeks of average demand for every SKU, a common static parameter. Recommended stock uses each SKU\'s own lead time, lead-time variability, demand error and the cost-based z.</p></div>' +
+    '<div class="tw"><table><thead><tr><th>Origin</th><th class="r">SKUs</th><th class="r">Current stock value</th><th class="r">Recommended</th><th class="r">Under-protected</th><th class="r">Over-protected</th></tr></thead><tbody>' + orows +
+    '<tr><td><b>Total</b></td><td class="r num">' + n0(skus.length) + '</td><td class="r num"><b>' + money(tot.cur) + '</b></td><td class="r num"><b>' + money(tot.rec) + '</b></td><td class="r num">' + n0(S.org.China.under + S.org.Mexico.under) + '</td><td class="r num">' + n0(S.org.China.over + S.org.Mexico.over) + '</td></tr></tbody></table></div>' +
+    '<p class="note" style="margin-top:6px">Under or over means the current setting is more than 10% below or above the recommendation.</p></section>' +
+    '<section><div class="sec-head"><h2>SKU list</h2></div><div class="tools"><input type="search" id="q" placeholder="Search SKU, category, origin, class" value="' + ui.q.replace(/"/g, '') + '" aria-label="Search SKUs" style="width:min(320px,100%)">' +
+    (ui.cell ? '<button class="btn" data-cell="' + ui.cell + '">Clear filter ' + ui.cell + '</button>' : '') + '</div>' +
+    '<div class="cols-3-2"><div id="tbl">' + tableHtml() + '</div><div id="why">' + explainHtml(byId[ui.sel]) + '</div></div></section>' +
+    '<section><details><summary style="cursor:pointer;font-weight:600">Does the engine find what is really there? Check against the generated truth</summary>' +
+    '<div class="tw" style="margin-top:10px"><table><thead><tr><th>Pattern</th><th class="r">Truly present</th><th class="r">Engine flags</th><th class="r">Found</th><th class="r">Missed</th><th class="r">False alarms</th></tr></thead><tbody>' + g + '</tbody></table></div>' +
+    '<p class="note" style="margin-top:6px">The data was generated with known seasonality, trend and intermittency, so detection can be scored. Weak trends and small seasonal swings are the ones that get missed; raising or lowering the thresholds under Rules and costs trades misses against false alarms.</p></details></section>';
+}
+
+/* ---------- SKU detail ---------- */
+function fcChart(s) {
+  const hist = s.y.map((v, i) => [i, v]), T = s.m.T.map((v, i) => [i, v]);
+  const fc = [], up = [], lo = [];
+  for (let h = 1; h <= 12; h++) { const f = E.forecastMonth(s, h), mg = s.z * s.sigma; fc.push([35 + h, f]); up.push([35 + h, f + mg]); lo.push([35 + h, Math.max(0, f - mg)]); }
+  fc.unshift([35, s.y[35]]); up.unshift([35, s.y[35]]); lo.unshift([35, s.y[35]]);
+  const mx = niceMax(Math.max.apply(null, s.y.concat(up.map((p) => p[1]))) * 1.05);
+  return chart({ w: 760, h: 250, x: [0, 47], y: [0, mx], label: 'Demand history and 12-month forecast',
+    yt: yticks(mx, 4), xt: [[0, 'Dec 23', 'start'], [12, 'Dec 24'], [24, 'Dec 25'], [36, 'Dec 26'], [47, 'Nov 27', 'end']],
+    layers: [band(up, lo, 'band'), line(hist, 'hist'), line(T, 'trend'), line(fc, 'fc'), (X, Y) => '<line class="cut" x1="' + X(35.5) + '" x2="' + X(35.5) + '" y1="' + Y(0) + '" y2="' + Y(mx) + '"/>', txt(36, mx * 0.97, 'today', 'lbl')] }) +
+    '<div class="legend"><span><i style="border-color:var(--c-hist)"></i>Monthly units</span><span><i style="border-color:var(--c-trend)"></i>Trend</span><span><i style="border-color:var(--c-fc)"></i>Forecast (trend × seasonal index)</span><span><i style="border-color:var(--c-fc);opacity:.4"></i>Forecast ± z × error</span></div>';
+}
+function ssTable(s) {
+  const a = Math.sqrt(s.ssParts.varDemand), b = Math.sqrt(s.ssParts.varLead), comb = Math.sqrt(s.ssParts.varDemand + s.ssParts.varLead);
+  const diff = s.ssCurrent - s.ss;
+  const status = Math.abs(diff) <= s.ss * 0.1 ? '<span class="chip good">about right</span>' : diff < 0 ? '<span class="chip bad">under-protected by ' + n0(-diff) + ' units</span>' : '<span class="chip warn">over-protected by ' + n0(diff) + ' units (' + money(diff * s.cost) + ')</span>';
+  return '<dl class="kv">' +
+    '<dt>Demand error per month (σ)</dt><dd class="num">' + n1(s.sigma) + ' units</dd>' +
+    '<dt>Per week (σ ÷ √4.33)</dt><dd class="num">' + n1(s.sigW) + ' units</dd>' +
+    '<dt>Exposure window: lead time + shipping interval (' + n1(s.L) + ' + ' + n1(s.Rss) + ')</dt><dd class="num">' + n1(s.L + s.Rss) + ' weeks</dd>' +
+    '<dt>Demand error over the window (σ × √window)</dt><dd class="num">' + n1(a) + '</dd>' +
+    '<dt>Average weekly demand in the window</dt><dd class="num">' + n1(s.dW) + ' units</dd>' +
+    '<dt>Lead-time error (demand × ' + n1(s.Lsd) + ' weeks)</dt><dd class="num">' + n1(b) + '</dd>' +
+    '<dt>Combined error (square root of the two squared)</dt><dd class="num">' + n1(comb) + '</dd>' +
+    '<dt>z from costs: holding ' + pc(rules.zRate || rules.capital) + ' a year = ' + n0(52 / s.R) + ' cycles × stockout chance × shortage cost, so the chance is ' + pc(s.P, 2) + ' and z is</dt><dd class="num">' + n2(s.z) + '</dd>' +
+    '<dt class="total">Safety stock = z × combined error</dt><dd class="total num">' + n0(s.ss) + ' units · ' + money(s.ss * s.cost) + '</dd>' +
+    '<dt>Current setting (' + rules.currentWeeks + ' weeks of demand)</dt><dd class="num">' + n0(s.ssCurrent) + ' units ' + status + '</dd></dl>';
+}
+function simOut(s) {
+  const r = E.simulate(s, rules, { surprise: ui.surprise, slip: ui.slip, slipFrom: 0, horizon: 26 });
+  const pts = r.rows.map((x) => [x.t, x.onHand]);
+  const mn = Math.min.apply(null, pts.map((p) => p[1])), mxv = Math.max.apply(null, pts.map((p) => p[1]).concat([s.ss * 1.2]));
+  const ymax = niceMax(mxv * 1.08), ymin = mn < 0 ? -niceMax(-mn * 1.2) : 0;
+  const lanes = r.inTransit.concat(r.orders);
+  const moqCount = r.orders.filter((o) => o.moqBinding).length, premium = r.orders.reduce((a, o) => a + (o.premium || 0), 0);
+  const laneH = (ymax - ymin) * 0.035;
+  const ch = chart({ w: 760, h: 290, x: [0, 26], y: [ymin, ymax], label: 'Projected on-hand stock for the next 26 weeks',
+    yt: yticks(ymax, 4).map((t) => [ymin + (ymax - ymin) * (t[0] / ymax), n0(ymin + (ymax - ymin) * (t[0] / ymax))]), xt: [0, 4, 8, 12, 16, 20, 24].map((w) => [w, 'wk ' + w]),
+    layers: [
+      (X, Y) => ui.surprise ? '<rect class="surge" x="' + X(4) + '" y="' + Y(ymax) + '" width="' + (X(16) - X(4)) + '" height="' + (Y(ymin) - Y(ymax)) + '"/>' : '',
+      (X, Y) => mn < 0 ? '<line class="zero" x1="' + X(0) + '" x2="' + X(26) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' : '',
+      (X, Y) => '<line class="ss" x1="' + X(0) + '" x2="' + X(26) + '" y1="' + Y(s.ss) + '" y2="' + Y(s.ss) + '"/>',
+      line(pts, 'stock'),
+      (X, Y) => lanes.map((o, i) => { const y = ymin + laneH * (1 + (i % 5)), x1 = Math.max(0, o.t), x2 = Math.min(26, o.arrive); if (x2 <= x1) return ''; return '<line class="lt ' + (o.moqBinding ? 'moq' : '') + '" x1="' + X(x1) + '" x2="' + X(x2) + '" y1="' + Y(y) + '" y2="' + Y(y) + '"/>' + (o.t >= 0 ? '<circle class="dot" cx="' + X(o.t) + '" cy="' + Y(y) + '" r="3"/>' : '') + (o.arrive <= 26 ? '<circle fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5" cx="' + X(o.arrive) + '" cy="' + Y(y) + '" r="3"/>' : ''); }).join(''),
+      txt(0.3, s.ss + (ymax - ymin) * 0.035, 'safety stock ' + n0(s.ss), 'lbl')
+    ] }) +
+    '<div class="legend"><span><i style="border-color:var(--accent)"></i>On-hand stock</span><span><i style="border-color:var(--warn);border-top-style:dashed"></i>Safety stock</span><span><i style="border-color:var(--ink2)"></i>Order in transit (filled dot: placed, open dot: arrives)</span>' + (r.orders.some((o) => o.moqBinding) ? '<span><i style="border-color:var(--warn)"></i>Order sized up to the minimum</span>' : '') + '</div>';
+  let rows = '';
+  r.orders.forEach((o) => { rows += '<tr><td>week ' + o.t + '</td><td class="r num">' + n0(o.qty) + '</td><td class="r num">' + money(o.qty * s.cost) + '</td><td>week ' + o.arrive + '</td><td class="num">' + n0(o.proj) + ' &lt; ' + n0(o.ss) + '</td><td>' + (o.moqBinding ? '<span class="chip warn">MOQ ' + n0(s.moq) + ': +' + n0(o.excess) + ' units, ' + money(o.premium) + ' capital cost</span>' : '<span class="chip">as needed</span>') + '</td></tr>'; });
+  const tb = rows ? '<div class="tw"><table><thead><tr><th>Placed</th><th class="r">Quantity</th><th class="r">Value</th><th>Arrives</th><th>Projected stock vs safety stock</th><th>Order size</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="note">No order is triggered in the next 26 weeks.</p>';
+  return '<div class="stats" style="margin:4px 0 12px"><div class="stat"><b class="num">' + n0(Math.max(mn, mn)) + '</b><span>lowest on-hand stock</span></div><div class="stat"><b class="num">' + pc(r.fill, 1) + '</b><span>demand served from stock</span></div><div class="stat"><b class="num">' + r.orders.length + '</b><span>orders placed (' + moqCount + ' sized up by the minimum)</span></div><div class="stat"><b class="num">' + money(premium) + '</b><span>capital cost of minimum-order excess</span></div></div>' + ch +
+    '<h3 style="margin:16px 0 8px">Orders the engine places</h3>' + tb +
+    '<p class="note" style="margin-top:6px">Rule: at each review, project stock to the moment the next order could arrive (lead time + review period) using the forecast and orders already on the way. If it falls below safety stock, order the shortfall, or the minimum order if that is larger. The engine plans with the forecast; the sliders change what actually happens.</p>';
+}
+function viewSku() {
+  const s = byId[ui.sel], idx = skus.indexOf(s);
+  return '<section><div class="sec-head"><h2>SKU detail</h2><p>One SKU end to end: what its demand looks like, how its safety stock is calculated, and when the engine would order.</p></div>' +
+    '<div class="tools"><button class="btn" data-step="-1" aria-label="Previous SKU">←</button><input type="text" id="pick" list="skulist" value="' + s.id + '" aria-label="SKU" style="width:120px"><datalist id="skulist">' + skus.map((x) => '<option value="' + x.id + '">').join('') + '</datalist><button class="btn" data-step="1" aria-label="Next SKU">→</button><button class="btn" data-open="">Back to segmentation</button></div>' +
+    '<div class="panel"><div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline"><h2>' + s.id + ' · class ' + s.cell + '</h2><span class="muted">' + s.cat + ' · ' + s.origin + ' · supplier ' + s.supplier + '</span></div><div style="margin-top:6px">' + tagChips(s) + '</div>' +
+    '<div class="facts"><span>Unit cost <b class="num">$' + n2(s.cost) + '</b></span><span>Lead time <b class="num">' + n1(s.L) + ' ± ' + n1(s.Lsd) + ' weeks</b></span><span>Minimum order <b class="num">' + n0(s.moq) + ' units</b></span><span>Lane ships every <b>' + n1(s.Rss) + ' weeks</b></span><span>Stockout chance <b>' + pc(s.P, 2) + '</b></span><span>Annual value <b class="num">' + money(s.m.annualValue) + '</b></span></div></div></section>' +
+    '<section class="cols-3-2"><div class="panel"><h3 style="margin-bottom:8px">Demand and forecast</h3>' + fcChart(s) + '</div><div class="panel"><h3 style="margin-bottom:8px">How the safety stock is calculated</h3>' + ssTable(s) + '</div></section>' +
+    '<section class="panel"><h3 style="margin-bottom:8px">When the engine orders</h3><div class="sliders"><label>Demand above forecast in weeks 4 to 16: <b class="num" id="sv">+' + Math.round(ui.surprise * 100) + '%</b><input type="range" id="surprise" min="0" max="0.6" step="0.05" value="' + ui.surprise + '"></label><label>Orders arrive late by: <b class="num" id="lv">' + ui.slip + ' weeks</b><input type="range" id="slip" min="0" max="6" step="1" value="' + ui.slip + '"></label></div><div id="simOut">' + simOut(s) + '</div></section>';
+}
+
+/* ---------- Orders ---------- */
+function viewOrders() {
+  const f = ui.of;
+  const extra = pulledRows;
+  const all = today.concat(extra);
+  let rows = all.filter((x) => (f.origin === 'All' || x.s.origin === f.origin) && (f.abc === 'All' || x.s.abc === f.abc) && (!f.moq || x.o.moqBinding));
+  const key = { value: (x) => x.val, premium: (x) => x.o.premium || 0, qty: (x) => x.o.qty }[f.sort];
+  rows.sort((a, b) => key(b) - key(a));
+  const val = all.reduce((a, x) => a + x.val, 0), extraVal = extra.reduce((a, x) => a + x.val, 0), moqN = today.filter((x) => x.o.moqBinding).length, prem = today.reduce((a, x) => a + (x.o.premium || 0), 0);
+  const sup = {}; rows.forEach((x) => { const g = sup[x.s.supplier] = sup[x.s.supplier] || { n: 0, v: 0 }; g.n++; g.v += x.val; });
+  const sup2 = Object.keys(sup).sort((a, b) => sup[b].v - sup[a].v).map((k) => '<span class="chip">' + k + ' · ' + sup[k].n + ' SKUs · ' + money(sup[k].v) + '</span>').join(' ');
+  let h = '<section><div class="sec-head"><h2>Orders this week</h2><p>Every SKU due for review this week is checked against its trigger. These are the ones where waiting until the next review would let stock fall below safety stock before a new order could arrive.</p></div>' +
+    '<div class="stats panel"><div class="stat"><b class="num">' + n0(all.length) + '</b><span>order lines this week (' + n0(today.length) + ' due now, ' + n0(extra.length) + ' bought early to fill shipments, ' + money(extraVal) + ')</span></div><div class="stat"><b class="num">' + money(val) + '</b><span>total order value</span></div><div class="stat"><b class="num">' + n0(moqN) + '</b><span>orders sized up by a minimum order quantity</span></div><div class="stat"><b class="num">' + money(prem) + '</b><span>capital cost of that excess (at ' + pc(rules.capital) + '/year)</span></div></div></section>' +
+    '<section><div class="tools"><label>Origin <select id="fo"><option>All</option><option>China</option><option>Mexico</option></select></label><label>ABC <select id="fa"><option>All</option><option>A</option><option>B</option><option>C</option></select></label><label><input type="checkbox" id="fm"' + (f.moq ? ' checked' : '') + '> Only minimum-order cases</label><label>Sort by <select id="fs"><option value="value">Order value</option><option value="premium">Minimum-order cost</option><option value="qty">Quantity</option></select></label></div>' +
+    '<div class="sup" style="margin-bottom:10px">' + sup2 + '</div>';
+  h += '<div class="tw"><table><thead><tr><th>SKU</th><th>Supplier</th><th>Class</th><th class="r">Order qty</th><th class="r">Value</th><th class="r">Needed</th><th class="r">Excess from minimum</th><th class="r">Capital cost of excess</th><th>Why now</th></tr></thead><tbody>';
+  rows.slice(0, 120).forEach((x) => { const s = x.s, o = x.o; h += '<tr data-sku="' + s.id + '" data-open="' + s.id + '"><td><b>' + s.id + '</b> <small>' + s.cat + '</small></td><td>' + s.supplier + ' <small>' + s.origin + '</small></td><td><b>' + s.cell + '</b></td><td class="r num">' + n0(o.qty) + '</td><td class="r num">' + money(x.val) + '</td><td class="r num">' + (x.pulled ? '–' : n0(o.need)) + '</td><td class="r num">' + (o.moqBinding && !x.pulled ? n0(o.excess) : '–') + '</td><td class="r num">' + (o.moqBinding && !x.pulled ? money(o.premium) : '–') + '</td><td>' + (x.pulled ? '<span class="chip teal">Added to fill the container</span> First due in week ' + o.t + '; bought now to ship with this week\'s ' + laneName(x.lane) + ' shipment, which covers ' + x.weeks + ' weeks' : 'Stock before the next possible arrival: ' + n0(o.proj) + ' vs safety stock ' + n0(o.ss)) + '</td></tr>'; });
+  h += '</tbody></table></div>' + (rows.length > 120 ? '<p class="note" style="margin-top:6px">Showing the first 120 of ' + n0(rows.length) + '.</p>' : '') + (!rows.length ? '<p class="note" style="padding:10px">No orders match these filters.</p>' : '') +
+    '<p class="note" style="margin-top:10px">The Shipments tab groups these orders by port or truck lane and compares the shipping options. Click a row to open that SKU.</p></section>';
+  return h;
+}
+
+
+/* ---------- Shipments ---------- */
+const laneName = (l) => { const s = E.SUPPLIERS.find((x) => x.id === l); return s ? s.name + ' (' + l + ')' : l; };
+function buildPlan(lanes, lot, H) {
+  const out = [], extra = [];
+  for (const ln in lanes) {
+    const list = lanes[ln], origin = list[0].s.origin, r = rules.rates[origin];
+    const byW = []; for (let w = 0; w < H; w++) byW.push([]);
+    list.forEach((x) => { if (x.t >= 0 && x.t < H) byW[x.t].push(x); });
+    let weekly = 0, weeklyShips = 0;
+    byW.forEach((a) => { if (a.length) { weekly += E.freightCost(E.sum(a.map((x) => x.vol)), new Set(a.map((x) => x.s.supplier)).size, r); weeklyShips++; } });
+    const ships = lot.plans[ln] || [], fr = E.sum(ships.map((x) => x.fr)), hold = E.sum(ships.map((x) => x.hold));
+    const first = ships.length && ships[0].i === 0 ? ships[0] : null;
+    let skus = 0, vendors = 0;
+    if (first) {
+      const inW = list.filter((x) => x.t >= 0 && x.t < first.j);
+      skus = new Set(inW.map((x) => x.s.id)).size; vendors = new Set(inW.map((x) => x.s.supplier)).size;
+      const by = {}; inW.filter((x) => x.t > 0).forEach((x) => { const g = by[x.s.id] = by[x.s.id] || { s: x.s, qty: 0, val: 0, t: x.t }; g.qty += x.qty; g.val += x.val; });
+      Object.values(by).forEach((g) => extra.push({ s: g.s, o: { t: g.t, qty: g.qty }, val: g.val, pulled: true, lane: ln, weeks: first.j }));
+    }
+    out.push({ lane: ln, origin, cap: r.cap, full: r.full, weekly, weeklyShips, fr, hold, total: fr + hold, saved: weekly - fr - hold, ships, first, skus, vendors, H });
+  }
+  plan = out.sort((a, b) => b.weekly - a.weekly); pulledRows = extra;
+}
+function viewShip() {
+  const rows = plan, H = rules.maxWindow || 12;
+  const W = E.sum(rows.map((p) => p.weekly)), T = E.sum(rows.map((p) => p.total)), FR = E.sum(rows.map((p) => p.fr)), HD = E.sum(rows.map((p) => p.hold));
+  const nW = E.sum(rows.map((p) => p.weeklyShips)), nL = E.sum(rows.map((p) => p.ships.length));
+  const r = rules.rates;
+  let h = '<section><div class="sec-head"><h2>Shipments over the next ' + H + ' weeks</h2><p>Every lane has a stream of weekly orders. The engine chooses in which weeks to ship and which future orders to buy early so that each shipment rides on the cheaper of the two freight prices (less than a box, or a full box). It buys early only when the freight saved is greater than the capital cost of holding the goods longer. That is the minimum total cost.</p></div>' +
+    '<div class="stats panel"><div class="stat"><b class="num">' + money(W) + '</b><span>freight if every lane ships every week (' + n0(nW) + ' shipments)</span></div><div class="stat"><b class="num">' + money(FR) + ' + ' + money(HD) + '</b><span>freight + capital of buying early with the chosen calendar (' + n0(nL) + ' shipments)</span></div><div class="stat"><b class="num">' + money(T) + '</b><span>total of the chosen calendar</span></div><div class="stat"><b class="num">' + money(W - T) + '</b><span>saved over ' + H + ' weeks, net of capital cost (' + pc(W ? (W - T) / W : 0) + ')</span></div></div></section>' +
+    '<section><div class="tw"><table><thead><tr><th>Ships from</th><th class="r">Ship every week</th><th class="r">Shipments</th><th class="r">Freight</th><th class="r">Capital of buying early</th><th class="r">Total</th><th class="r">Saved</th><th>This week</th></tr></thead><tbody>';
+  rows.forEach((p) => {
+    const f = p.first;
+    h += '<tr><td><b>' + laneName(p.lane) + '</b> <small>' + p.origin + '</small></td><td class="r num">' + money(p.weekly) + '<br><small>' + p.weeklyShips + ' shipments</small></td><td class="r num">' + p.ships.length + '</td><td class="r num">' + money(p.fr) + '</td><td class="r num">' + money(p.hold) + '</td><td class="r num"><b>' + money(p.total) + '</b></td><td class="r num">' + money(p.saved) + '</td><td>' +
+      (f ? '<span class="chip ' + (f.j - f.i > 1 ? 'teal' : '') + '">' + n1(f.V) + ' m³ · ' + n2(f.V / p.cap) + ' boxes</span> <small>covers ' + (f.j - f.i) + ' week' + (f.j - f.i > 1 ? 's' : '') + ', ' + p.skus + ' SKUs, ' + p.vendors + ' vendor' + (p.vendors > 1 ? 's' : '') + '</small>' : '<span class="muted">no shipment this week</span>') + '</td></tr>';
+  });
+  h += '</tbody></table></div></section><section class="cols"><div class="panel"><h3 style="margin-bottom:8px">How a shipment is priced</h3><p>For a shipment of volume V, the engine pays the full box price for each complete box and, for the remainder, the cheaper of the per-m³ price (less than a box) and one more full box. Every vendor in the shipment adds its handling fee, and each shipment pays one fixed fee. Vendors in the same port ship together, and they hold their goods until the shipping day.</p><p style="margin-top:8px">A window is the number of weeks of orders one shipment covers. The engine tries every window up to ' + H + ' weeks for each lane and keeps the calendar with the lowest total of freight and capital. With no minimum orders, a SKU can be bought in any quantity, so only these costs decide.</p><p class="note" style="margin-top:10px">This version buys every SKU\'s orders in a window together. It does not yet choose the cheapest SKUs (lowest dollar value per m³) to top up a half-empty box.</p></div>' +
+    '<div class="panel"><h3 style="margin-bottom:8px">Rates used (assumed, change them under Rules and costs)</h3><div class="tw"><table><thead><tr><th></th><th class="r">China port</th><th class="r">Mexico truck</th></tr></thead><tbody>' +
+    [['Usable volume per container or truck', 'cap', ' m³', 0], ['Price of a full container or truck', 'full', '', 1], ['Price per m³ when not full', 'perM3', '', 1], ['Handling per vendor', 'handling', '', 1], ['Fixed fee per shipment', 'fixed', '', 1]].map((x) => '<tr><td>' + x[0] + '</td><td class="r num">' + (x[3] ? '$' : '') + n0(r.China[x[1]]) + x[2] + '</td><td class="r num">' + (x[3] ? '$' : '') + n0(r.Mexico[x[1]]) + x[2] + '</td></tr>').join('') +
+    '</tbody></table></div></div></section>';
+  h += '<section><div class="sec-head"><h2>Calendar by lane</h2></div>';
+  rows.forEach((p) => {
+    h += '<details class="panel" style="margin-bottom:10px"><summary style="cursor:pointer"><b>' + laneName(p.lane) + '</b>: ' + p.ships.length + ' shipments in ' + H + ' weeks, ' + money(p.total) + ' in total</summary><div class="tw" style="margin-top:10px"><table><thead><tr><th>Ships in week</th><th class="r">Covers</th><th class="r">Volume</th><th class="r">Boxes</th><th class="r">Freight</th><th class="r">Capital of buying early</th></tr></thead><tbody>' +
+      p.ships.map((x) => '<tr><td>' + x.i + '</td><td class="r num">' + (x.j - x.i) + ' week' + (x.j - x.i > 1 ? 's' : '') + '</td><td class="r num">' + n1(x.V) + ' m³</td><td class="r num">' + n2(x.V / p.cap) + '</td><td class="r num">' + money(x.fr) + '</td><td class="r num">' + money(x.hold) + '</td></tr>').join('') + '</tbody></table></div></details>';
+  });
+  return h + '</section>';
+}
+
+/* ---------- Strategies ---------- */
+function stratRes() { const key = JSON.stringify(rules); if (stratCache.key !== key) stratCache = { key, res: E.runStrategies(skus, rules, 5, 26) }; return stratCache.res; }
+function viewStrat() {
+  const R = stratRes(), names = ['current', 'engine', 'port', 'lot'];
+  const lab = { current: ['Current setting', rules.currentWeeks + ' weeks of demand as safety stock, review every ' + rules.currentReview + ' weeks, each vendor ships alone'], engine: ['Engine stock policy', 'safety stock from the engine, weekly review, each vendor ships alone'], port: ['+ Ship together by lane', 'vendors in the same port combine their shipments every week'], lot: ['+ Lot-sized shipments', 'ship in the weeks that minimise freight plus capital'] };
+  const row = (label, f, bold) => '<tr' + (bold ? ' style="font-weight:600"' : '') + '><td>' + label + '</td>' + names.map((n) => '<td class="r num">' + f(R[n], n) + '</td>').join('') + '</tr>';
+  const cur = R.current, eng = R.engine, fin = R.lot;
+  const sign = (v) => (v >= 0 ? '+' : '−') + money(Math.abs(v));
+  const mx = Math.max.apply(null, names.map((n) => R[n].total)) * 1.1, top = niceMax(mx);
+  const cols = ['var(--accent)', 'var(--ink3)', 'var(--warn)'], keys = [['capital', 'Capital cost'], ['freight', 'Freight and fees'], ['shortage', 'Cost of shortages']];
+  const ch = chart({ w: 760, h: 280, ml: 56, x: [0, 4], y: [0, top], label: 'Total cost by strategy, stacked', yt: yticks(top, 4, money), xt: names.map((n, i) => [i + 0.5, lab[n][0]]),
+    layers: [(X, Y) => names.map((n, i) => { let y0 = 0, g = ''; keys.forEach((k, j) => { const v = R[n][k[0]]; g += '<rect x="' + X(i + 0.2) + '" y="' + Y(y0 + v) + '" width="' + (X(i + 0.8) - X(i + 0.2)) + '" height="' + Math.max(0, Y(y0) - Y(y0 + v)) + '" fill="' + cols[j] + '"/>'; y0 += v; }); return g + '<text class="lbl-strong" x="' + X(i + 0.5) + '" y="' + (Y(R[n].total) - 6) + '" text-anchor="middle">' + money(R[n].total) + '</text>'; }).join('')] }) +
+    '<div class="legend">' + keys.map((k, j) => '<span><i style="border-color:' + cols[j] + ';border-top-width:8px"></i>' + k[1] + '</span>').join('') + '</div>';
+  return '<section><div class="sec-head"><h2>Does the engine save money?</h2><p>The same 26 weeks of random demand and random delivery times, with the same random numbers, is run through four ways of managing stock. Each column adds one change to the one before it, so you can see where the saving comes from. No supplier minimum orders apply to any of them.</p></div>' +
+    '<div class="panel">' + ch + '</div></section>' +
+    '<section><div class="tw"><table><thead><tr><th></th>' + names.map((n) => '<th class="r" style="white-space:normal;min-width:120px">' + lab[n][0] + '<br><small style="font-weight:400">' + lab[n][1] + '</small></th>').join('') + '</tr></thead><tbody>' +
+    row('Average stock on hand', (x) => money(x.inv)) + row('Average stock in transit', (x) => money(x.pipe)) + row('Demand served from stock', (x) => pc(x.fill, 1)) + row('Shipments in 26 weeks', (x) => n0(x.shipments)) +
+    row('Capital cost (' + pc(rules.capital) + ' a year)', (x) => money(x.capital)) + row('Freight and fees', (x) => money(x.freight)) + row('Cost of shortages', (x) => money(x.shortage)) +
+    row('Total cost, 26 weeks', (x) => money(x.total), true) + row('Saved vs current setting', (x, n) => n === 'current' ? '–' : money(cur.total - x.total) + ' (' + pc((cur.total - x.total) / cur.total, 1) + ')', true) +
+    '</tbody></table></div></section>' +
+    '<section class="cols"><div class="panel"><h3 style="margin-bottom:8px">Where the saving comes from</h3><p>Compared with the current setting, the engine\'s stock policy changes capital cost by <b>' + sign(eng.capital - cur.capital) + '</b>, freight by <b>' + sign(eng.freight - cur.freight) + '</b> and the cost of shortages by <b>' + sign(eng.shortage - cur.shortage) + '</b>. Shipping together by lane then changes freight by <b>' + sign(R.port.freight - eng.freight) + '</b>, and choosing the shipping weeks by minimum total cost changes freight by <b>' + sign(fin.freight - R.port.freight) + '</b> and capital by <b>' + sign(fin.capital - R.port.capital) + '</b>.</p><p style="margin-top:8px">In plain words: the flat 3 weeks of the current setting is too little for SKUs with long and variable lead times, and more than needed for short ones. The engine sizes each buffer to its own lead time and demand error, so it holds more stock overall but runs short far less. Lot-sizing then trades a little capital for a larger drop in freight.</p></div>' +
+    '<div class="panel"><h3 style="margin-bottom:8px">What to be careful with</h3><p class="note" style="max-width:none">These results depend on assumptions you can change under Rules and costs: the cost of a shortage (' + pc(rules.lostMargin) + ' of the unit cost is lost on each unit short), the freight rates, and the cost of capital. The "current setting" is assumed, not taken from a real ERP, and with minimum orders switched off it is weaker than it would be in real life. Demand is random but follows the engine\'s own error model, which flatters the engine somewhat, and delivery times are drawn around each SKU\'s lead time with its own variability. The shipping calendar is planned with the orders of the weekly policy, so it knows the orders of the next weeks. The data is synthetic. Treat the size of the saving as an illustration of the method, not as a forecast.</p></div></section>';
+}
+
+
+/* ---------- Stock cap ---------- */
+function capCurve() {
+  const k = Object.assign({}, rules); delete k.cap; delete k.zRate;
+  const key = JSON.stringify(k);
+  if (capCache.key === key) return capCache.pts;
+  const cur = { cap: rules.cap, zRate: rules.zRate }, pts = [], free = capRes.free, floor = capRes.floor;
+  for (const f of [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.35]) {
+    const r2 = Object.assign({}, rules); delete r2.zRate; r2.cap = 0;
+    const x = f === 1 ? { rate: rules.capital, peak: free, binding: false } : E.solveCap(skus, r2, floor + (free - floor) * f);
+    if (x.binding) r2.zRate = x.rate; skus.forEach((s) => E.policy(s, r2));
+    const R = E.runStrategies(skus, r2, 3, 26).lot;
+    pts.push({ cap: x.peak, rate: x.binding ? x.rate : rules.capital, total: R.total, capital: R.capital, freight: R.freight, shortage: R.shortage, fill: R.fill });
+  }
+  skus.forEach((s) => E.policy(s, rules));
+  capCache = { key, pts }; return pts;
+}
+function viewCap() {
+  const c = capRes, pts = capCurve(), cap = rules.cap || 0, base = pts[0];
+  const zs = ['A', 'B', 'C'].map((a) => { const s = skus.find((x) => x.abc === a); return s ? n2(s.z) : '-'; });
+  const status = !cap ? 'No cap is set.' : !c.binding ? 'Your cap is above the stock the engine would hold anyway, so it does not bind.' : !c.feasible ? 'This cap is below the minimum possible. Even with no safety stock at all, stock on hand plus in transit reaches ' + money(c.floor) + '.' : 'The engine behaves as if capital cost <b>' + pc(c.rate, 1) + '</b> a year instead of ' + pc(rules.capital) + ', which lowers z and shrinks every safety stock until the peak fits.';
+  const lo = Math.min.apply(null, pts.map((p) => p.total)), hi = Math.max.apply(null, pts.map((p) => p.total));
+  const y0 = Math.floor(lo * 0.97 / 1e4) * 1e4, y1 = Math.ceil(hi * 1.02 / 1e4) * 1e4;
+  const xs = pts.map((p) => p.cap / 1e6), x0 = Math.floor(Math.min.apply(null, xs) * 10) / 10 - 0.1, x1 = Math.ceil(Math.max.apply(null, xs) * 10) / 10 + 0.1;
+  const yt = []; for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4; yt.push([v, money(v)]); }
+  const xt = []; for (let v = Math.ceil(x0); v <= x1; v += 1) xt.push([v, '$' + v + 'M']);
+  const ch = chart({ w: 760, h: 280, ml: 60, x: [x0, x1], y: [y0, y1], label: 'Total cost against stock cap', yt, xt,
+    layers: [(X, Y) => '<path class="fc" d="' + path(pts.map((p) => [p.cap / 1e6, p.total]), X, Y) + '"/>' + pts.map((p) => '<circle cx="' + X(p.cap / 1e6) + '" cy="' + Y(p.total) + '" r="3.5" fill="var(--accent)"/>').join('') +
+      (cap && c.binding && c.feasible ? '<line class="cut" x1="' + X(cap / 1e6) + '" x2="' + X(cap / 1e6) + '" y1="' + Y(y0) + '" y2="' + Y(y1) + '"/>' : '')] });
+  let slope = '';
+  if (cap && c.binding && c.feasible) {
+    const above = pts.filter((p) => p.cap >= cap).sort((a, b) => a.cap - b.cap)[0], below = pts.filter((p) => p.cap <= cap).sort((a, b) => b.cap - a.cap)[0];
+    if (above && below && above.cap > below.cap) slope = '<p style="margin-top:8px">Around your cap, each extra $1M of allowed stock lowers the total cost by about <b>' + money((below.total - above.total) / ((above.cap - below.cap) / 1e6)) + '</b> over 26 weeks. If that is more than what the money is worth to you, the cap is too tight.</p>';
+  }
+  return '<section><div class="sec-head"><h2>Stock cap</h2><p>The most that stock on hand plus stock in transit may be worth on any single day. The engine finds the cheapest way to live under it: it keeps ordering weekly and keeps the lane calendar, and lowers z for every SKU by treating capital as more expensive.</p></div>' +
+    '<div class="stats panel"><div class="stat"><b class="num">' + money(c.free) + '</b><span>peak without a cap</span></div><div class="stat"><b class="num">' + money(c.floor) + '</b><span>lowest possible peak (no safety stock at all)</span></div>' +
+    '<div class="stat"><label class="num" style="display:flex;align-items:baseline;gap:4px">$<input type="number" step="any" min="0" id="r_cap" data-rule="cap" data-sc="0.000001" value="' + (cap ? +(cap / 1e6).toFixed(3) : '') + '" placeholder="no cap" style="width:90px;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 6px">M</label><span>your cap (type a number in millions)</span></div>' +
+    '<div class="stat"><b class="num">' + money(c.peak) + '</b><span>peak under this setting</span></div></div></section>' +
+    '<section class="cols"><div class="panel"><h3 style="margin-bottom:8px">What your cap means</h3><p>' + status + '</p>' + slope + '<p style="margin-top:8px">z now: A items ' + zs[0] + ', B items ' + zs[1] + ', C items ' + zs[2] + '. Stock in transit does not depend on z, so there is a floor under any cap.</p></div>' +
+    '<div class="panel"><h3 style="margin-bottom:8px">Total cost against cap</h3>' + ch + '<p class="note" style="margin-top:6px">Total of capital, freight and shortages over 26 weeks of random demand and delivery times, the average of 3 runs. Small differences between points are noise. The dashed line is your cap.</p></div></section>' +
+    '<section><div class="tw"><table><thead><tr><th class="r">Cap</th><th class="r">Capital priced at</th><th class="r">Demand served</th><th class="r">Capital</th><th class="r">Freight</th><th class="r">Shortages</th><th class="r">Total</th><th class="r">vs no cap</th></tr></thead><tbody>' +
+    pts.map((p, i) => '<tr><td class="r num">' + (i ? money(p.cap) : 'no cap · ' + money(p.cap)) + '</td><td class="r num">' + pc(p.rate, 1) + '</td><td class="r num">' + pc(p.fill, 1) + '</td><td class="r num">' + money(p.capital) + '</td><td class="r num">' + money(p.freight) + '</td><td class="r num">' + money(p.shortage) + '</td><td class="r num"><b>' + money(p.total) + '</b></td><td class="r num">' + (i ? (p.total >= base.total ? '+' : '−') + money(Math.abs(p.total - base.total)) : '–') + '</td></tr>').join('') +
+    '</tbody></table></div><p class="note" style="margin-top:8px">With the cost of capital at ' + pc(rules.capital) + ' and a shortage costing ' + pc(rules.lostMargin) + ' of the unit cost, the cost-based z is the same for every SKU unless you set a shortage multiplier for a class under Rules and costs.</p></section>';
+}
+
+/* ---------- Rules panel ---------- */
+const RULE_FIELDS = [
+  ['abc.a', 'A band: share of value', 100, '%'], ['abc.b', 'A + B band: share of value', 100, '%'],
+  ['xyz.x', 'X limit (residual CV)', 1], ['xyz.y', 'Y limit (residual CV)', 1],
+  ['seasonStrength', 'Seasonal strength threshold', 1], ['trendPct', 'Trend threshold per month', 100, '%'], ['adi', 'Intermittent: average gap (months)', 1],
+  ['capital', 'Cost of capital per year', 100, '%'], ['currentWeeks', 'Assumed current ERP setting (weeks of demand)', 1],
+  ['currentReview', 'Assumed current review period (weeks)', 1], ['maxWindow', 'Longest time one shipment may cover (weeks)', 1], ['lostMargin', 'Margin lost per unit short (% of unit cost)', 100, '%']
+];
+const getp = (o, p) => p.split('.').reduce((a, k) => a[k], o);
+const setp = (o, p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((a, x) => a[x], o)[last] = v; };
+function renderRules() {
+  const f = (p, label, sc, u) => '<div class="field"><label for="r_' + p + '">' + label + '</label><input type="number" step="any" id="r_' + p + '" data-rule="' + p + '" data-sc="' + (sc || 1) + '" value="' + +(getp(rules, p) * (sc || 1)).toFixed(3) + '"></div>';
+  let h = '<div class="grid"><fieldset><legend>Segments</legend>' + RULE_FIELDS.slice(0, 4).map((r) => f(r[0], r[1], r[2])).join('') + '</fieldset>' +
+    '<fieldset><legend>Pattern detection</legend>' + RULE_FIELDS.slice(4, 7).map((r) => f(r[0], r[1], r[2])).join('') + '</fieldset>' +
+    '<fieldset><legend>Review period (weeks)</legend>' + ['A', 'B', 'C'].map((c) => f('review.' + c, 'Class ' + c, 1)).join('') + '</fieldset>' +
+    '<fieldset><legend>Costs and baseline</legend>' + RULE_FIELDS.slice(7).map((r) => f(r[0], r[1], r[2])).join('') + '</fieldset>' +
+    ['China', 'Mexico'].map((o) => '<fieldset><legend>Shipping: ' + (o === 'China' ? 'China, by port' : 'Mexico, by truck') + '</legend>' + [['cap', 'Usable m³ per box'], ['full', 'Full container or truck ($)'], ['perM3', 'Price per m³ when not full ($)'], ['handling', 'Handling per vendor ($)'], ['fixed', 'Fixed fee per shipment ($)']].map((x) => f('rates.' + o + '.' + x[0], x[1], 1)).join('') + '</fieldset>').join('') +
+    '<fieldset><legend>Shortage cost multiplier (1 = same for every class)</legend>' + ['A', 'B', 'C'].map((c) => f('shortMult.' + c, 'Class ' + c, 1)).join('') + '</fieldset></div>' +
+    '<div class="rules-foot"><button class="btn" id="rulesReset">Reset to defaults</button><span>Changes re-run the segmentation, safety stocks and this week\'s orders.</span></div>';
+  $('#rules').innerHTML = h;
+}
+
+/* ---------- routing and events ---------- */
+const VIEWS = { segmentation: viewSeg, sku: viewSku, orders: viewOrders, shipments: viewShip, strategies: viewStrat, cap: viewCap };
+function render() {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === ui.view));
+  $('#view').innerHTML = VIEWS[ui.view]();
+  if (ui.view === 'orders') { $('#fo').value = ui.of.origin; $('#fa').value = ui.of.abc; $('#fs').value = ui.of.sort; }
+}
+function go(v, sku) { if (sku) ui.sel = sku; ui.view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-cell],[data-sku],[data-sort],[data-more],[data-open],[data-step],#rulesBtn,#rulesReset');
+  if (!t) return;
+  if (t.id === 'rulesBtn') { const p = $('#rules'); const open = p.hidden; if (open) renderRules(); p.hidden = !open; t.setAttribute('aria-expanded', open); return; }
+  if (t.id === 'rulesReset') { rules = JSON.parse(JSON.stringify(E.DEFAULT_RULES)); renderRules(); recompute(); render(); return; }
+  if (t.dataset.tab) return go(t.dataset.tab);
+  if (t.dataset.cell) { ui.cell = ui.cell === t.dataset.cell ? null : t.dataset.cell; ui.shown = 40; return render(); }
+  if (t.dataset.sort) { if (ui.sort === t.dataset.sort) ui.dir *= -1; else { ui.sort = t.dataset.sort; ui.dir = t.dataset.sort === 'id' ? 1 : -1; } return render(); }
+  if (t.dataset.more) { ui.shown += 60; return render(); }
+  if (t.dataset.step) { const i = (skus.indexOf(byId[ui.sel]) + (+t.dataset.step) + skus.length) % skus.length; ui.sel = skus[i].id; return render(); }
+  if (t.dataset.open !== undefined) return go(t.dataset.open ? 'sku' : 'segmentation', t.dataset.open || null);
+  if (t.dataset.sku) { ui.sel = t.dataset.sku; return render(); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'q') { ui.q = t.value; ui.shown = 40; $('#tbl').innerHTML = tableHtml(); return; }
+  if (t.id === 'surprise') { ui.surprise = +t.value; $('#sv').textContent = '+' + Math.round(ui.surprise * 100) + '%'; $('#simOut').innerHTML = simOut(byId[ui.sel]); return; }
+  if (t.id === 'slip') { ui.slip = +t.value; $('#lv').textContent = ui.slip + ' weeks'; $('#simOut').innerHTML = simOut(byId[ui.sel]); return; }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.rule) { const v = parseFloat(t.value); if (isFinite(v)) { setp(rules, t.dataset.rule, v / (+t.dataset.sc || 1)); recompute(); render(); } return; }
+  if (t.id === 'pick') { const id = t.value.trim().toUpperCase(); if (byId[id]) { ui.sel = id; render(); } else t.value = ui.sel; return; }
+  if (t.id === 'fo') ui.of.origin = t.value; else if (t.id === 'fa') ui.of.abc = t.value; else if (t.id === 'fm') ui.of.moq = t.checked; else if (t.id === 'fs') ui.of.sort = t.value; else return;
+  render();
+});
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== ui.view) { ui.view = v; render(); } });
+
+skus = E.generate(20261203, 1000);
+skus.forEach(E.analyze); skus.forEach((s) => { byId[s.id] = s; });
+rules = JSON.parse(JSON.stringify(E.DEFAULT_RULES));
+recompute();
+{ const v = location.hash.slice(1); if (VIEWS[v]) ui.view = v; }
+$('#rules').hidden = true; $('#rulesBtn').setAttribute('aria-expanded', 'false');
+render();
+
+</script>
+
+<p style="max-width:1040px;margin:0 auto;padding:0 16px 28px;font:13px/1.5 Inter,system-ui,sans-serif;color:#74828d">Built by Martín Resnicoff · <a href="https://resnicoff.dev" style="color:inherit">resnicoff.dev</a></p>
+</body>
+</html>

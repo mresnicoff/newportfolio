@@ -344,6 +344,16 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
           <div class="links"><a class="btn" href="fulfillment-network.html" data-i="fn.go">Ver el modelo</a></div>
         </div>
       </article>
+
+      <article class="case flip" id="reposicion">
+        <div class="vis" style="aspect-ratio:1200/630"><img src="replenishment-engine-og.jpg" width="1200" height="630" loading="lazy" data-i-alt="rp.alt" alt="Comparación del costo total de cuatro formas de manejar el stock: configuración actual, política del motor, embarques por puerto y embarques por lotes"></div>
+        <div>
+          <h3 data-i="rp.h">Motor de reposición</h3>
+          <p class="tag" data-i="rp.tag">Cuánto stock tener y cuándo comprar: el stock de seguridad sale de los costos</p>
+          <p class="d" data-i="rp.d">Modelo de demostración, con datos sintéticos, de un catálogo de 1.000 productos que se importan de China por barco y de México por camión. Calcula el stock de seguridad de cada producto comparando lo que cuesta tener una unidad más con lo que cuesta quedarse sin ella, arma el calendario de embarques por puerto (paga lo más barato entre menos que un contenedor y contenedor completo, y compra por adelantado solo si el flete que se ahorra supera el costo del capital) y lo prueba con 26 semanas de demanda y demoras de entrega al azar. Permite fijar un tope de stock en dólares y muestra qué precio implícito tiene el capital con ese tope. Todos los costos y tarifas son supuestos, a la vista para reemplazarlos por datos reales. La herramienta está en inglés.</p>
+          <div class="links"><a class="btn" href="replenishment-engine.html" data-i="rp.go">Ver el motor</a></div>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -483,6 +493,11 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "fn.d":"Demo model, using public data, of a US e-commerce company importing from China. It compares Amazon Multi-Channel Fulfillment with an own network of one to five distribution centers, by units per order, using official Amazon and USPS (the US postal service) prices. Every assumption is visible and can be replaced with a real quote. In the demo, Amazon wins light single-unit orders; the own network wins from about three units per order, and at every order size for heavy, compact products. The tool is in English.",
     "fn.go":"See the model",
     "fn.alt":"Cost model: cost per order for Amazon and for an own network, by units per order",
+    "rp.h":"Replenishment engine",
+    "rp.tag":"How much stock to hold and when to buy: safety stock comes from costs",
+    "rp.d":"Demo model, using synthetic data, of a catalog of 1,000 products imported from China by sea and from Mexico by truck. It sets each product's safety stock by comparing what one more unit costs to hold with what it costs to run out, builds the shipping calendar by port (it pays the cheaper of less than a container and a full container, and buys ahead only when the freight saved is greater than the cost of capital) and tests it against 26 weeks of random demand and delivery delays. You can set a stock cap in dollars and see the implied price of capital at that cap. Every cost and rate is an assumption, in plain view so it can be replaced with real data. The tool is in English.",
+    "rp.go":"See the engine",
+    "rp.alt":"Total cost of four ways to manage stock: current setting, engine policy, shipping by port, and lot-sized shipments",
     "yms.offer":"Special offer",
     "pres.offer":"Special offer",
     "pk.d":"Simulates a full day of consolidated picking with island sorting, supported by AMR robots, to measure the savings versus store-by-store picking. It checks that staging and the buffer do not saturate, that the islands have work, that every truck leaves on time and how many people and how much equipment are needed.",
@@ -556,6 +571,11 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "fn.d":"Modèle de démonstration, avec des données publiques, d'un e-commerce américain qui importe de Chine. Il compare Amazon Multi-Channel Fulfillment à un réseau propre de un à cinq entrepôts, selon le nombre d'unités par commande, avec les tarifs officiels d'Amazon et de l'USPS (la poste américaine). Chaque hypothèse est visible et peut être remplacée par un devis réel. Dans la démo, Amazon l'emporte sur les commandes légères d'une unité ; le réseau propre l'emporte à partir d'environ trois unités par commande, et à toutes les tailles de commande pour les produits lourds et compacts. L'outil est en anglais.",
     "fn.go":"Voir le modèle",
     "fn.alt":"Modèle de coûts : coût par commande d'Amazon et d'un réseau propre, selon les unités par commande",
+    "rp.h":"Moteur de réapprovisionnement",
+    "rp.tag":"Combien de stock garder et quand acheter : le stock de sécurité vient des coûts",
+    "rp.d":"Modèle de démonstration, avec des données synthétiques, d'un catalogue de 1 000 produits importés de Chine par bateau et du Mexique par camion. Il fixe le stock de sécurité de chaque produit en comparant le coût d'une unité de plus en stock et le coût d'une rupture, construit le calendrier d'expéditions par port (il paie le moins cher entre moins qu'un conteneur et un conteneur complet, et n'achète en avance que si le fret économisé dépasse le coût du capital) et le teste sur 26 semaines de demande et de délais de livraison aléatoires. On peut fixer un plafond de stock en dollars et voir le prix implicite du capital à ce plafond. Tous les coûts et tarifs sont des hypothèses, visibles pour être remplacés par des données réelles. L'outil est en anglais.",
+    "rp.go":"Voir le moteur",
+    "rp.alt":"Coût total de quatre façons de gérer le stock : réglage actuel, politique du moteur, expéditions par port et expéditions par lots",
     "yms.offer":"Offre spéciale",
     "pres.offer":"Offre spéciale",
     "pk.d":"Simule une journée complète de picking consolidé avec tri en îlot, appuyé par des robots AMR, pour mesurer l'économie par rapport au picking par magasin. Vérifie que le staging et le buffer ne saturent pas, que les îlots ont du travail, que chaque camion part à l'heure et combien de personnes et d'équipements sont nécessaires.",
