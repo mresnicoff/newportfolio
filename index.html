@@ -177,7 +177,9 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
   <div class="wrap">
     <a class="brand" href="#top">Martín Resnicoff</a>
     <nav class="nav-links" aria-label="Secciones">
-      <a href="#logistica" data-i="nav.log">Logística</a>
+      <a href="#sec-plan" data-i="nav.plan">Planificación</a>
+      <a href="#sec-dist" data-i="nav.dist">Distribución</a>
+      <a href="#sec-dep" data-i="nav.dep">Depósito</a>
       <a href="#comercial" data-i="nav.com">Comercial</a>
       <a href="#contacto" data-i="nav.con">Contacto</a>
       <div class="lang" id="lang" role="group" aria-label="Idioma / Language / Langue"><button type="button" data-l="es" class="on" aria-label="Español">ES</button><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="fr" aria-label="Français">FR</button></div>
@@ -194,7 +196,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
         <h1 data-i="hero.h1">Consultoría logística con modelos propios.</h1>
         <p class="sub" data-i="hero.sub">Soy Martín Resnicoff, consultor en supply chain y logística. Ingeniero industrial, diseño y costeo operaciones, y construyo los sistemas y modelos para probarlas antes de ponerlas en marcha, desde la red de distribución y el stock hasta el depósito.</p>
         <div class="cta">
-          <a class="btn primary" href="#logistica" data-i="hero.c1">Ver proyectos</a>
+          <a class="btn primary" href="#sec-plan" data-i="hero.c1">Ver proyectos</a>
           <a class="btn" href="#contacto" data-i="hero.c2">Hablemos</a>
         </div>
       </div>
@@ -203,11 +205,79 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     <p class="hero-cap" data-i="hero.cap">Depósito ilustrativo en 3D. Pasá el cursor por las posiciones.</p>
   </section>
 
-  <section class="branch" id="logistica">
+  <section class="branch" id="sec-plan">
     <div class="wrap">
       <div class="branch-head">
-        <h2 data-i="log.h">Sistemas para logística</h2>
-        <p data-i="log.p">Para operaciones que necesitan ver, ordenar y probar su depósito antes de mover una sola caja.</p>
+        <h2 data-i="plan.h">Planificación y red</h2>
+        <p data-i="plan.p">Cuánto stock tener, cuándo comprar y desde dónde cumplir cada pedido, con los costos a la vista.</p>
+      </div>
+
+      <article class="case" id="reposicion">
+        <div class="vis" style="aspect-ratio:1200/630"><img src="replenishment-engine-og.jpg" width="1200" height="630" loading="lazy" data-i-alt="rp.alt" alt="Comparación del costo total de cuatro formas de manejar el stock: configuración actual, política del motor, embarques por puerto y embarques por lotes"></div>
+        <div>
+          <h3 data-i="rp.h">Motor de reposición</h3>
+          <p class="tag" data-i="rp.tag">Cuánto stock tener y cuándo comprar: el stock de seguridad sale de los costos</p>
+          <p class="d" data-i="rp.d">Modelo de demostración, con datos sintéticos, de un catálogo de 1.000 productos que se importan de China por barco y de México por camión. Calcula el stock de seguridad de cada producto comparando lo que cuesta tener una unidad más con lo que cuesta quedarse sin ella, arma el calendario de embarques por puerto (paga lo más barato entre menos que un contenedor y contenedor completo, y compra por adelantado solo si el flete que se ahorra supera el costo del capital) y lo prueba con 26 semanas de demanda y demoras de entrega al azar. Permite fijar un tope de stock en dólares y muestra qué precio implícito tiene el capital con ese tope. Todos los costos y tarifas son supuestos, a la vista para reemplazarlos por datos reales. La herramienta está en inglés.</p>
+          <div class="links"><a class="btn" href="replenishment-engine.html" data-i="rp.go">Ver el motor</a></div>
+        </div>
+      </article>
+
+      <article class="case flip" id="procurement">
+        <div class="vis" style="aspect-ratio:2000/1978"><img src="smart-procurement.jpg" width="2000" height="1978" loading="lazy" data-i-alt="sp.alt" alt="Antes y después: un bombero apagando el incendio del día en el depósito, y un oficinista que compra con plan con una orden abierta a 24 meses"></div>
+        <div>
+          <h3>Smart <span class="pro">Procurement</span></h3>
+          <p class="tag" data-i="sp.tag">¿Tu empresa compra con plan o apagando incendios?</p>
+          <p class="d" data-i="sp.d">Un servicio para ordenar las compras de una empresa: en lugar de licitar cada pocos meses, se licita una vez cada dos años y se emiten órdenes de compra abiertas. Empieza con un autodiagnóstico gratuito de siete preguntas (compras urgentes, quiebres de stock, pedidos completos, días de stock, entregas de proveedores, licitaciones y gasto bajo órdenes abiertas) que da al instante el nivel del proceso. Las respuestas no se guardan.</p>
+          <div class="links"><a class="btn" href="smart-procurement.html" data-i="sp.go">Ver el servicio</a></div>
+        </div>
+      </article>
+
+      <article class="case" id="fulfillment">
+        <div class="vis" style="aspect-ratio:1200/630"><img src="fulfillment-og.jpg" width="1200" height="630" loading="lazy" data-i-alt="fn.alt" alt="Modelo de costos: costo por pedido de Amazon y de una red propia, según las unidades por pedido"></div>
+        <div>
+          <h3 data-i="fn.h">Amazon o red propia: cuánto cuesta entregar cada pedido</h3>
+          <p class="tag" data-i="fn.tag">La respuesta cambia con el tamaño y el peso del pedido</p>
+          <p class="d" data-i="fn.d">Modelo de demostración, con datos públicos, de un e-commerce de EE.UU. que importa de China. Compara Amazon Multi-Channel Fulfillment con una red propia de uno a cinco depósitos, según las unidades por pedido, usando las tarifas oficiales de Amazon y de USPS (el correo de EE.UU.). Cada supuesto está a la vista para reemplazarlo por una cotización real. En la demo, Amazon gana los pedidos livianos de una unidad; la red propia gana desde unas tres unidades por pedido, y en todos los tamaños con productos pesados y compactos. La herramienta está en inglés.</p>
+          <div class="links"><a class="btn" href="fulfillment-network.html" data-i="fn.go">Ver el modelo</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="branch" id="sec-dist">
+    <div class="wrap">
+      <div class="branch-head">
+        <h2 data-i="dist.h">Distribución</h2>
+        <p data-i="dist.p">Cuánto cuesta distribuir y cómo planificar y controlar el transporte.</p>
+      </div>
+
+      <article class="case" id="distribucion">
+        <div class="vis"><video id="vid-dist" muted loop playsinline preload="metadata" hidden></video></div>
+        <div>
+          <h3 data-i="ds.h">Costo de una distribución exclusiva</h3>
+          <p class="tag" data-i="ds.tag">El valor por bulto, calculado antes de salir a la calle</p>
+          <p class="d" data-i="ds.d">Calcula cuánto cuesta una distribución con flota dedicada a un solo cliente. Con los pedidos de un mes arma los viajes de cada día, elige el vehículo más barato para cada uno, da el costo del mes y el valor por bulto, y permite comparar flotas. Los datos del ejemplo son de muestra.</p>
+          <div class="links"><button class="btn" type="button" data-full="dist" data-i="vid.full" hidden>Ver el video completo</button> <a class="btn" href="distribucion.html" data-i="pk.share">Página para compartir</a></div>
+        </div>
+      </article>
+
+      <article class="case flip" id="tms">
+        <div class="vis"><video id="vid-tms" muted loop playsinline preload="metadata" hidden></video></div>
+        <div>
+          <h3>TMS<span class="pro">Pro</span></h3>
+          <p class="tag" data-i="tms.tag">Del pedido a la entrega, en un solo sistema</p>
+          <p class="d" data-i="tms.d">Un sistema de gestión de transporte (TMS, por Transportation Management System) para operadores logísticos. Recibe los pedidos del día, calcula el plan de viajes con un clic (qué vehículo hace qué paradas, en qué orden y a qué costo), lo publica para que cada chofer lo vea en el teléfono, registra la entrega con un toque y muestra cada camión en vivo en la torre de control. Los datos del ejemplo son de muestra.</p>
+          <div class="links"><button class="btn" type="button" data-full="tms" data-i="vid.full" hidden>Ver el video completo</button> <a class="btn" href="mailto:martin@resnicoff.dev?subject=TMS%20Pro%3A%20quiero%20una%20demo%20con%20mis%20datos" data-i="tms.ask">Pedir una demo con mis datos</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="branch" id="sec-dep">
+    <div class="wrap">
+      <div class="branch-head">
+        <h2 data-i="dep.h">Depósito</h2>
+        <p data-i="dep.p">Para ver, ordenar y probar el depósito antes de mover una sola caja.</p>
       </div>
 
       <article id="simulador">
@@ -295,26 +365,6 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
         </div>
       </article>
 
-      <article class="case" id="distribucion">
-        <div class="vis"><video id="vid-dist" muted loop playsinline preload="metadata" hidden></video></div>
-        <div>
-          <h3 data-i="ds.h">Costo de una distribución exclusiva</h3>
-          <p class="tag" data-i="ds.tag">El valor por bulto, calculado antes de salir a la calle</p>
-          <p class="d" data-i="ds.d">Calcula cuánto cuesta una distribución con flota dedicada a un solo cliente. Con los pedidos de un mes arma los viajes de cada día, elige el vehículo más barato para cada uno, da el costo del mes y el valor por bulto, y permite comparar flotas. Los datos del ejemplo son de muestra.</p>
-          <div class="links"><button class="btn" type="button" data-full="dist" data-i="vid.full" hidden>Ver el video completo</button> <a class="btn" href="distribucion.html" data-i="pk.share">Página para compartir</a></div>
-        </div>
-      </article>
-
-      <article class="case flip" id="tms">
-        <div class="vis"><video id="vid-tms" muted loop playsinline preload="metadata" hidden></video></div>
-        <div>
-          <h3>TMS<span class="pro">Pro</span></h3>
-          <p class="tag" data-i="tms.tag">Del pedido a la entrega, en un solo sistema</p>
-          <p class="d" data-i="tms.d">Un sistema de gestión de transporte (TMS, por Transportation Management System) para operadores logísticos. Recibe los pedidos del día, calcula el plan de viajes con un clic (qué vehículo hace qué paradas, en qué orden y a qué costo), lo publica para que cada chofer lo vea en el teléfono, registra la entrega con un toque y muestra cada camión en vivo en la torre de control. Los datos del ejemplo son de muestra.</p>
-          <div class="links"><button class="btn" type="button" data-full="tms" data-i="vid.full" hidden>Ver el video completo</button> <a class="btn" href="mailto:martin@resnicoff.dev?subject=TMS%20Pro%3A%20quiero%20una%20demo%20con%20mis%20datos" data-i="tms.ask">Pedir una demo con mis datos</a></div>
-        </div>
-      </article>
-
       <article class="case" id="pallets">
         <div class="vis"><video id="vid-pallets" muted loop playsinline preload="metadata" hidden></video></div>
         <div>
@@ -322,36 +372,6 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
           <p class="tag" data-i="cv.tag">Cada pallet de picking, verificado antes de enfilmar</p>
           <p class="d" data-i="cv.d">Control de pallets de picking con visión por computadora, justo antes de enfilmar. Una plataforma giratoria con cámaras y una balanza le da una vuelta al pallet, lee la etiqueta (SSCC, el código de cada pallet), consulta al WMS (sistema de gestión de depósito) qué debe tener y compara lo que ve con lo esperado: cajas por tamaño, capas completas y peso. El resultado es un semáforo: verde, rojo o ámbar si no puede decidir. Prueba de concepto con imágenes generadas por simulación.</p>
           <div class="links"><button class="btn" type="button" data-full="pallets" data-i="vid.full" hidden>Ver el video completo</button> <a class="btn" href="mailto:martin@resnicoff.dev?subject=Control%20de%20pallets%20por%20visi%C3%B3n%3A%20quiero%20verlo%20en%20mi%20dep%C3%B3sito" data-i="cv.ask">Verlo en mi depósito</a></div>
-        </div>
-      </article>
-
-      <article class="case flip" id="procurement">
-        <div class="vis" style="aspect-ratio:2000/1978"><img src="smart-procurement.jpg" width="2000" height="1978" loading="lazy" data-i-alt="sp.alt" alt="Antes y después: un bombero apagando el incendio del día en el depósito, y un oficinista que compra con plan con una orden abierta a 24 meses"></div>
-        <div>
-          <h3>Smart <span class="pro">Procurement</span></h3>
-          <p class="tag" data-i="sp.tag">¿Tu empresa compra con plan o apagando incendios?</p>
-          <p class="d" data-i="sp.d">Un servicio para ordenar las compras de una empresa: en lugar de licitar cada pocos meses, se licita una vez cada dos años y se emiten órdenes de compra abiertas. Empieza con un autodiagnóstico gratuito de siete preguntas (compras urgentes, quiebres de stock, pedidos completos, días de stock, entregas de proveedores, licitaciones y gasto bajo órdenes abiertas) que da al instante el nivel del proceso. Las respuestas no se guardan.</p>
-          <div class="links"><a class="btn" href="smart-procurement.html" data-i="sp.go">Ver el servicio</a></div>
-        </div>
-      </article>
-
-      <article class="case" id="fulfillment">
-        <div class="vis" style="aspect-ratio:1200/630"><img src="fulfillment-og.jpg" width="1200" height="630" loading="lazy" data-i-alt="fn.alt" alt="Modelo de costos: costo por pedido de Amazon y de una red propia, según las unidades por pedido"></div>
-        <div>
-          <h3 data-i="fn.h">Amazon o red propia: cuánto cuesta entregar cada pedido</h3>
-          <p class="tag" data-i="fn.tag">La respuesta cambia con el tamaño y el peso del pedido</p>
-          <p class="d" data-i="fn.d">Modelo de demostración, con datos públicos, de un e-commerce de EE.UU. que importa de China. Compara Amazon Multi-Channel Fulfillment con una red propia de uno a cinco depósitos, según las unidades por pedido, usando las tarifas oficiales de Amazon y de USPS (el correo de EE.UU.). Cada supuesto está a la vista para reemplazarlo por una cotización real. En la demo, Amazon gana los pedidos livianos de una unidad; la red propia gana desde unas tres unidades por pedido, y en todos los tamaños con productos pesados y compactos. La herramienta está en inglés.</p>
-          <div class="links"><a class="btn" href="fulfillment-network.html" data-i="fn.go">Ver el modelo</a></div>
-        </div>
-      </article>
-
-      <article class="case flip" id="reposicion">
-        <div class="vis" style="aspect-ratio:1200/630"><img src="replenishment-engine-og.jpg" width="1200" height="630" loading="lazy" data-i-alt="rp.alt" alt="Comparación del costo total de cuatro formas de manejar el stock: configuración actual, política del motor, embarques por puerto y embarques por lotes"></div>
-        <div>
-          <h3 data-i="rp.h">Motor de reposición</h3>
-          <p class="tag" data-i="rp.tag">Cuánto stock tener y cuándo comprar: el stock de seguridad sale de los costos</p>
-          <p class="d" data-i="rp.d">Modelo de demostración, con datos sintéticos, de un catálogo de 1.000 productos que se importan de China por barco y de México por camión. Calcula el stock de seguridad de cada producto comparando lo que cuesta tener una unidad más con lo que cuesta quedarse sin ella, arma el calendario de embarques por puerto (paga lo más barato entre menos que un contenedor y contenedor completo, y compra por adelantado solo si el flete que se ahorra supera el costo del capital) y lo prueba con 26 semanas de demanda y demoras de entrega al azar. Permite fijar un tope de stock en dólares y muestra qué precio implícito tiene el capital con ese tope. Todos los costos y tarifas son supuestos, a la vista para reemplazarlos por datos reales. La herramienta está en inglés.</p>
-          <div class="links"><a class="btn" href="replenishment-engine.html" data-i="rp.go">Ver el motor</a></div>
         </div>
       </article>
     </div>
@@ -410,8 +430,8 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
 
   <section class="contact" id="contacto">
     <div class="wrap">
-      <h2 data-i="con.h">¿Tenés un depósito o una venta para ordenar?</h2>
-      <p data-i="con.p">Contame cómo trabajan hoy y vemos qué se puede automatizar.</p>
+      <h2 data-i="con.h">¿Tenés una operación logística para analizar?</h2>
+      <p data-i="con.p">Contame cómo trabajan hoy y vemos qué se puede mejorar.</p>
       <div class="contact-actions" id="contact-actions" hidden></div>
     </div>
   </section>
@@ -447,14 +467,14 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
 
   /* ============ Idiomas ============ */
   var EN = {
-    "nav.log":"Logistics","nav.com":"Commercial","nav.con":"Contact",
+    "nav.plan":"Planning","nav.dist":"Distribution","nav.dep":"Warehouse","nav.com":"Commercial","nav.con":"Contact",
     "hero.h1":"Logistics consulting with models of my own.",
     "hero.sub":"I'm Martín Resnicoff, a supply chain and logistics consultant. An industrial engineer, I design and cost operations, and I build the systems and models to test them before putting them into action, from the distribution network and inventory to the warehouse.",
     "hero.c1":"See projects","hero.c2":"Let's talk",
     "tw.t":"Digital Twin",
     "page.title":"Martín Resnicoff · Supply chain and logistics consultant",
     "hero.cap":"Illustrative 3D warehouse. Move the cursor over the slots.",
-    "log.h":"Logistics systems","log.p":"For operations that need to see, organize and test their warehouse before moving a single box.",
+    "plan.h":"Planning and network","plan.p":"How much stock to hold, when to buy and where to fulfil each order from, with the costs in plain view.","dist.h":"Distribution","dist.p":"What distribution costs and how to plan and control transport.","dep.h":"Warehouse","dep.p":"To see, organize and test the warehouse before moving a single box.",
     "com.h":"Commercial systems","com.p":"For businesses that serve and sell every day and want to do it with fewer calls and fewer spreadsheets.",
     "note":"Illustrative view",
     "vid.full":"Watch the full video","vid.close":"Close",
@@ -520,19 +540,19 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "bot.1":"Hi, I'm writing from Turneador. We help barbershops and beauty centers book appointments on WhatsApp. How many professionals do you have?",
     "bot.2":"There are three of us. And how much is it?",
     "bot.3":"The price depends on the number of professionals and you can try it at no cost. Shall I send you how it works?",
-    "con.h":"Got a warehouse or a sales operation to organize?","con.p":"Tell me how you work today and we'll see what can be automated.",
+    "con.h":"Got a logistics operation to analyze?","con.p":"Tell me how you work today and we'll see what can be improved.",
     "slot.a":"A fast","slot.b":"B medium","slot.c":"C slow","slot.dock":"docks",
     "tip.occ":"Occupied","tip.pick":"Reserved for picking","tip.move":"In transit"
   };
   var FR = {
-    "nav.log":"Logistique","nav.com":"Commercial","nav.con":"Contact",
+    "nav.plan":"Planification","nav.dist":"Distribution","nav.dep":"Entrepôt","nav.com":"Commercial","nav.con":"Contact",
     "hero.h1":"Du conseil logistique avec des modèles sur mesure.",
     "hero.sub":"Je suis Martín Resnicoff, consultant en supply chain et logistique. Ingénieur industriel, je conçois et chiffre des opérations, et je construis les systèmes et modèles pour les tester avant de les lancer, du réseau de distribution et des stocks à l'entrepôt.",
     "hero.c1":"Voir les projets","hero.c2":"Parlons-en",
     "tw.t":"Jumeau numérique",
     "page.title":"Martín Resnicoff · Consultant supply chain et logistique",
     "hero.cap":"Entrepôt 3D illustratif. Passez le curseur sur les emplacements.",
-    "log.h":"Systèmes logistiques","log.p":"Pour les opérations qui ont besoin de voir, d'organiser et de tester leur entrepôt avant de déplacer la moindre caisse.",
+    "plan.h":"Planification et réseau","plan.p":"Combien de stock détenir, quand acheter et d'où livrer chaque commande, avec les coûts sous les yeux.","dist.h":"Distribution","dist.p":"Ce que coûte la distribution et comment planifier et contrôler le transport.","dep.h":"Entrepôt","dep.p":"Pour voir, organiser et tester l'entrepôt avant de déplacer la moindre caisse.",
     "com.h":"Systèmes commerciaux","com.p":"Pour les entreprises qui servent et vendent chaque jour et veulent le faire avec moins d'appels et moins de tableurs.",
     "note":"Vue illustrative",
     "vid.full":"Voir la vidéo complète","vid.close":"Fermer",
@@ -598,7 +618,7 @@ footer{padding-block:28px 40px;border-top:1px solid var(--line);color:var(--mute
     "bot.1":"Bonjour, je vous écris de la part de Turneador. Nous aidons les barbiers et les instituts de beauté à prendre des rendez-vous sur WhatsApp. Combien de professionnels avez-vous ?",
     "bot.2":"Nous sommes trois. Et combien ça coûte ?",
     "bot.3":"Le prix dépend du nombre de professionnels et vous pouvez l'essayer sans frais. Je vous envoie le fonctionnement ?",
-    "con.h":"Un entrepôt ou une opération de vente à organiser ?","con.p":"Dites-moi comment vous travaillez aujourd'hui et voyons ce qui peut être automatisé.",
+    "con.h":"Une opération logistique à analyser ?","con.p":"Dites-moi comment vous travaillez aujourd'hui et voyons ce qui peut être amélioré.",
     "slot.a":"A rapide","slot.b":"B moyen","slot.c":"C lent","slot.dock":"quais",
     "tip.occ":"Occupé","tip.pick":"Réservé au picking","tip.move":"En transit"
   };
